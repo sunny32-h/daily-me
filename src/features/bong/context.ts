@@ -156,6 +156,8 @@ export async function chatContext(s: Settings): Promise<string> {
     if (caps.length) L.push(`\n## Chú thích ảnh gần đây\n${caps.slice(0, 15).join('\n')}`)
   }
 
+  if (s.aboutMe?.length) L.push(`\n## Bông biết về ${voiceOf(s).you}\n- ${s.aboutMe.slice(-40).join('\n- ')}`)
+
   const r = await buildReport(shiftKey(today, -29), today)
   const ins = sh.mood ? r.insights.filter((i) => sh.money || !i.includes('💸')) : []
   if (ins.length) L.push(`\n## Quy luật app tự tìm thấy (60 ngày)\n- ${ins.join('\n- ')}`)

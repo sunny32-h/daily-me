@@ -7,7 +7,7 @@ const BASE = 'https://generativelanguage.googleapis.com/v1beta'
 const KEY = Deno.env.get('GEMINI_API_KEY') ?? ''
 const LIMIT = Number(Deno.env.get('DAILY_LIMIT') ?? 0) // 0 = không giới hạn
 
-const FEED_HOSTS = ['vnexpress.net', 'dchart-api.vndirect.com.vn']
+const FEED_HOSTS = ['vnexpress.net', 'dchart-api.vndirect.com.vn', 'www.netflix.com']
 
 const cors = {
   'Access-Control-Allow-Origin': '*',

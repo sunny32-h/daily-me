@@ -1,0 +1,248 @@
+/**
+ * "Bông hỏi": Bông xem hôm nay còn thiếu gì → hỏi vài câu → mình trả lời tự nhiên →
+ * Bông (Gemini) hiểu câu trả lời rồi tự ghi vào đúng mục (mood, ngủ, nước, tiền, việc, thói quen…).
+ */
+import { db, type DayLog, type HabitCheck } from '../../db/db'
+import { loadSettings, setSetting, type Settings } from '../../db/settings'
+import { addTask, updateDay } from '../../db/days'
+import { addTx } from '../../db/money'
+import { isScheduled } from '../../db/habits'
+import { ask, parseJson } from '../../lib/ai'
+import { voiceOf } from '../../lib/bong'
+import { prettyDate, shiftKey, todayKey } from '../../lib/date'
+import { fmtMoney } from '../../lib/money'
+import { persona } from '../bong/context'
+
+export interface Question {
+  q: string
+  hint?: string
+}
+
+/* ---------- 1. Hôm nay còn thiếu gì (tính trong máy, không cần AI) ---------- */
+export async function findGaps(s?: Settings): Promise<string[]> {
+  s ??= await loadSettings()
+  const sh = s.aiShare
+  const today = todayKey()
+  const log = await db.dayLogs.get(today)
+  const hour = new Date().getHours()
+  const g: string[] = []
+  if (sh.mood && !log?.mood) g.push('mood hôm nay')
+  if (sh.mood && !log?.energy) g.push('mức năng lượng hôm nay')
+  if (sh.health && !log?.sleepStart) g.push('tối qua ngủ lúc mấy giờ, sáng dậy lúc mấy giờ')
+  if (sh.health && !log?.water && hour >= 10) g.push('hôm nay uống mấy ly nước')
+  if (sh.health && !log?.steps && hour >= 17) g.push('hôm nay đi bộ bao nhiêu bước')
+  if (sh.health && !log?.screenTimeMin && hour >= 19) g.push('screen time hôm nay')
+  if (sh.journal && !log?.journal?.trim() && hour >= 12) g.push('hôm nay có chuyện gì đáng nhớ')
+  if (sh.mood && !log?.happyThings?.some((h) => h.trim()) && hour >= 15) g.push('điều vui hôm nay')
+  if (sh.money && hour >= 11 && !(await db.transactions.where('date').equals(today).count())) g.push('hôm nay có chi tiêu gì không')
+  if (sh.tasks) {
+    const habits = (await db.habits.filter((h) => !h.archived).toArray()).filter((h) => isScheduled(h, today))
+    const done = new Set((await db.habitChecks.where('date').equals(today).toArray()).filter((c) => c.done).map((c) => c.habitId))
+    const left = habits.filter((h) => !done.has(h.id!))
+    if (left.length && hour >= 14) g.push(`thói quen hôm nay đã làm chưa: ${left.map((h) => h.name).join(', ')}`)
+    if (!(await db.tasks.where('date').equals(shiftKey(today, 1)).count()) && hour >= 18) g.push('mai có việc gì cần nhớ không')
+  }
+  return g
+}
+
+/* ---------- 2. Bông soạn câu hỏi ---------- */
+const QKEY = () => `dm-ask-q-${todayKey()}`
+
+export function cachedQuestions(): Question[] | null {
+  try {
+    return JSON.parse(localStorage.getItem(QKEY()) ?? 'null')
+  } catch {
+    return null
+  }
+}
+
+export async function makeQuestions(): Promise<Question[]> {
+  const s = await loadSettings()
+  const v = voiceOf(s)
+  const gaps = await findGaps(s)
+  const known = s.aboutMe ?? []
+  const sys = `${persona(s)}
+
+Nhiệm vụ: soạn tối đa 5 câu hỏi ngắn, dễ thương để hỏi ${v.you}.
+- Ưu tiên hỏi những thông tin HÔM NAY còn thiếu: ${gaps.length ? gaps.join('; ') : '(đủ rồi)'}. Có thể gộp 2 ý gần nhau vào 1 câu.
+- Thêm 1–2 câu để hiểu ${v.p} hơn (sở thích, món ăn, phim/sách, ước mơ, người thân quan trọng, sinh nhật bạn bè, điều làm ${v.p} vui/stress…), KHÔNG hỏi lại điều đã biết.
+- Không hỏi cân nặng, ăn kiêng, chuyện quá riêng tư.
+Điều Bông đã biết: ${known.length ? known.slice(-40).join('; ') : '(chưa có)'}
+Chỉ trả về JSON: {"questions":[{"q":"câu hỏi","hint":"gợi ý cách trả lời ngắn, vd: 23h30 – 7h"}]}`
+  let qs: Question[] = []
+  try {
+    qs = parseJson<{ questions: Question[] }>(await ask(sys, [{ role: 'user', text: 'Bông hỏi mình đi' }], { json: true, temperature: 0.9 }))?.questions ?? []
+  } catch {
+    qs = []
+  }
+  if (!qs.length) qs = gaps.slice(0, 5).map((g) => ({ q: `${v.P} ơi, ${g}?` }))
+  if (!qs.length) qs = [{ q: `Hôm nay ${v.p} có gì muốn kể em nghe không?` }]
+  qs = qs.slice(0, 6)
+  localStorage.setItem(QKEY(), JSON.stringify(qs))
+  for (const k of Object.keys(localStorage)) if (k.startsWith('dm-ask-q-') && k !== QKEY()) localStorage.removeItem(k)
+  return qs
+}
+
+/* ---------- 3. Hiểu câu trả lời → danh sách việc cần ghi ---------- */
+type Act =
+  | { t: 'day'; date?: string; mood?: number; energy?: number; sleepStart?: string; sleepEnd?: string; water?: number; steps?: number; screenTimeMin?: number; journal?: string; happy?: string[] }
+  | { t: 'money'; date?: string; type?: 'in' | 'out'; amount: number; category?: string; note?: string }
+  | { t: 'task'; title: string; date?: string; time?: string }
+  | { t: 'habit'; name: string; date?: string }
+  | { t: 'media'; type: 'book' | 'movie' | 'series'; title: string; status?: 'want' | 'doing' | 'done'; rating?: number }
+  | { t: 'wish'; text: string }
+  | { t: 'person'; name: string; relation?: string; birthday?: string }
+  | { t: 'workout'; date?: string; note: string }
+  | { t: 'fact'; text: string }
+
+export interface Undo {
+  adds: { table: 'transactions' | 'tasks' | 'media' | 'wishes' | 'people' | 'workouts'; id: number }[]
+  days: { date: string; prev: DayLog | null }[]
+  habits: { key: [number, string]; prev: HabitCheck | null }[]
+  facts?: string[]
+}
+
+const DATE = /^\d{4}-\d{2}-\d{2}$/
+const HM = /^([01]\d|2[0-3]):[0-5]\d$/
+const num = (x: unknown, lo: number, hi: number) => (typeof x === 'number' && isFinite(x) && x >= lo && x <= hi ? Math.round(x) : undefined)
+
+export async function fileAnswers(qa: { q: string; a: string }[]): Promise<{ reply: string; done: string[]; undo: Undo }> {
+  const s = await loadSettings()
+  const v = voiceOf(s)
+  const today = todayKey()
+  const habits = await db.habits.filter((h) => !h.archived).toArray()
+  const text = qa
+    .filter((x) => x.a.trim())
+    .map((x) => (x.q ? `Bông hỏi: ${x.q}\n${v.P} trả lời: ${x.a.trim()}` : `${v.P} kể thêm: ${x.a.trim()}`))
+    .join('\n\n')
+  const sys = `Em là bộ phận sắp xếp dữ liệu của app Daily Me. Đọc câu trả lời của người dùng rồi chuyển thành danh sách thao tác ghi dữ liệu.
+Hôm nay là ${today} (${prettyDate(today)}), bây giờ ${new Date().toTimeString().slice(0, 5)}. "Hôm qua" = ${shiftKey(today, -1)}, "mai" = ${shiftKey(today, 1)}.
+Các loại thao tác (chỉ dùng khi người dùng THỰC SỰ nói tới, không đoán bừa):
+- {"t":"day","date":"YYYY-MM-DD","mood":1-5 (1 tệ, 2 buồn, 3 bình thường, 4 vui, 5 rất vui),"energy":1-5,"sleepStart":"HH:MM","sleepEnd":"HH:MM","water":số ly,"steps":số bước,"screenTimeMin":phút,"journal":"đoạn nhật ký ngắn viết lại từ lời kể, ngôi thứ nhất","happy":["điều vui"]} — chỉ ghi trường có thông tin. Giấc ngủ đêm qua ghi vào ngày hôm nay.
+- {"t":"money","date":"YYYY-MM-DD","type":"out|in","amount":số tiền VND (50k = 50000, 1tr = 1000000),"category":một trong [${s.moneyCategories.join(', ')}, Lương],"note":"..."}
+- {"t":"task","title":"...","date":"YYYY-MM-DD","time":"HH:MM"} — việc cần làm sắp tới
+- {"t":"habit","name":"tên đúng một trong [${habits.map((h) => h.name).join(', ')}]","date":"YYYY-MM-DD"} — thói quen ĐÃ làm
+- {"t":"media","type":"book|movie|series","title":"...","status":"want|doing|done","rating":1-5}
+- {"t":"wish","text":"điều ước / điều muốn làm một ngày nào đó"}
+- {"t":"person","name":"...","relation":"...","birthday":"MM-DD hoặc YYYY-MM-DD"}
+- {"t":"workout","date":"YYYY-MM-DD","note":"tập gì"}
+- {"t":"fact","text":"điều về người dùng đáng nhớ lâu dài (sở thích, món ăn, tính cách, người quan trọng…), viết ngắn ở ngôi thứ ba: 'Thích ăn phở'"}
+Không ghi cân nặng. Không ghi gì về kinh nguyệt.
+Chỉ trả về JSON: {"actions":[...],"reply":"1–2 câu Bông (xưng em, gọi ${v.you}) cảm ơn và nhắc ngắn đã ghi những gì, dễ thương, không phán xét"}`
+  const j = parseJson<{ actions?: Act[]; reply?: string }>(await ask(sys, [{ role: 'user', text }], { json: true, temperature: 0.2 }))
+  if (!j) throw new Error('Em đọc chưa hiểu, mình viết lại giúp em nha 🥺')
+
+  const undo: Undo = { adds: [], days: [], habits: [] }
+  const done: string[] = []
+  const okDate = (d?: string, futureOk = false) => (d && DATE.test(d) && (futureOk || d <= today) && d >= shiftKey(today, -7) ? d : today)
+  const dayPatches = new Map<string, Partial<DayLog>>()
+  const facts: string[] = []
+
+  for (const a of j.actions ?? []) {
+    try {
+      if (a.t === 'day') {
+        const d = okDate(a.date)
+        const p = dayPatches.get(d) ?? {}
+        const cur = (await db.dayLogs.get(d)) ?? null
+        const mood = num(a.mood, 1, 5)
+        const energy = num(a.energy, 1, 5)
+        if (mood) (p.mood = mood), done.push(`🌈 Mood: ${['', 'Tệ', 'Buồn', 'Bình thường', 'Vui', 'Rất vui'][mood]}`)
+        if (energy) (p.energy = energy), done.push(`🔋 Năng lượng ${energy}/5`)
+        if (a.sleepStart && HM.test(a.sleepStart) && a.sleepEnd && HM.test(a.sleepEnd))
+          (p.sleepStart = a.sleepStart), (p.sleepEnd = a.sleepEnd), done.push(`😴 Ngủ ${a.sleepStart} → ${a.sleepEnd}`)
+        const water = num(a.water, 0, 20)
+        if (water !== undefined) (p.water = water), done.push(`💧 ${water} ly nước`)
+        const steps = num(a.steps, 0, 100000)
+        if (steps !== undefined) (p.steps = steps), done.push(`👟 ${steps.toLocaleString('vi')} bước`)
+        const scr = num(a.screenTimeMin, 0, 1440)
+        if (scr !== undefined) (p.screenTimeMin = scr), done.push(`📱 Screen time ${scr} phút`)
+        if (a.journal?.trim()) {
+          const base = p.journal ?? cur?.journal ?? ''
+          p.journal = base.trim() ? `${base.trim()}\n\n${a.journal.trim()}` : a.journal.trim()
+          done.push('📔 Thêm vào nhật ký')
+        }
+        if (a.happy?.length) {
+          const base = (p.happyThings ?? cur?.happyThings ?? []).filter((h) => h.trim())
+          p.happyThings = [...base, ...a.happy.filter((h) => h.trim())].slice(0, 10)
+          done.push(`✨ Điều vui: ${a.happy.join(', ')}`)
+        }
+        dayPatches.set(d, p)
+      } else if (a.t === 'money') {
+        const amount = num(a.amount, 1, 10_000_000_000)
+        if (!amount) continue
+        const type = a.type === 'in' ? 'in' : 'out'
+        const cats = [...s.moneyCategories, 'Lương']
+        const category = a.category && cats.includes(a.category) ? a.category : type === 'in' ? 'Lương' : 'Khác'
+        const date = okDate(a.date)
+        const id = await addTx({ type, amount, category, note: a.note?.trim() || undefined, date })
+        if (typeof id === 'number') undo.adds.push({ table: 'transactions', id })
+        done.push(`💰 ${type === 'in' ? 'Thu' : 'Chi'} ${fmtMoney(amount)} · ${a.note || category}`)
+      } else if (a.t === 'task' && a.title?.trim()) {
+        const date = a.date && DATE.test(a.date) ? a.date : today
+        const id = await addTask({ title: a.title.trim(), date, time: a.time && HM.test(a.time) ? a.time : undefined })
+        if (typeof id === 'number') undo.adds.push({ table: 'tasks', id })
+        done.push(`✅ Việc: ${a.title.trim()} (${date === today ? 'hôm nay' : prettyDate(date)}${a.time ? ` ${a.time}` : ''})`)
+      } else if (a.t === 'habit') {
+        const h = habits.find((x) => x.name.toLowerCase() === a.name?.toLowerCase()) ?? habits.find((x) => a.name && x.name.toLowerCase().includes(a.name.toLowerCase()))
+        if (!h?.id) continue
+        const key: [number, string] = [h.id, okDate(a.date)]
+        undo.habits.push({ key, prev: (await db.habitChecks.get(key)) ?? null })
+        await db.habitChecks.put({ habitId: h.id, date: key[1], done: 1 })
+        done.push(`${h.icon} Đã làm: ${h.name}`)
+      } else if (a.t === 'media' && a.title?.trim()) {
+        const type = (['book', 'movie', 'series'] as const).includes(a.type) ? a.type : 'movie'
+        const status = a.status === 'doing' || a.status === 'done' ? a.status : 'want'
+        const id = await db.media.add({ type, title: a.title.trim(), status, rating: num(a.rating, 1, 5), doneAt: status === 'done' ? today : undefined, createdAt: Date.now() })
+        undo.adds.push({ table: 'media', id: id as number })
+        done.push(`${type === 'book' ? '📚' : '🎬'} ${a.title.trim()}`)
+      } else if (a.t === 'wish' && a.text?.trim()) {
+        const id = await db.wishes.add({ text: a.text.trim(), createdAt: Date.now(), kind: 'wish' })
+        undo.adds.push({ table: 'wishes', id: id as number })
+        done.push(`🫙 Điều ước: ${a.text.trim()}`)
+      } else if (a.t === 'person' && a.name?.trim()) {
+        const bd = a.birthday && /^(\d{4}-)?\d{2}-\d{2}$/.test(a.birthday) ? a.birthday : undefined
+        const id = await db.people.add({ name: a.name.trim(), relation: a.relation?.trim() || undefined, birthday: bd })
+        undo.adds.push({ table: 'people', id: id as number })
+        done.push(`🎂 Người quen: ${a.name.trim()}${bd ? ` (sinh nhật ${bd.slice(-5).split('-').reverse().join('/')})` : ''}`)
+      } else if (a.t === 'workout' && a.note?.trim()) {
+        const id = await db.workouts.add({ date: okDate(a.date), exercises: [], note: a.note.trim() })
+        undo.adds.push({ table: 'workouts', id: id as number })
+        done.push(`🏋️ Tập: ${a.note.trim()}`)
+      } else if (a.t === 'fact' && a.text?.trim()) {
+        facts.push(a.text.trim())
+      }
+    } catch {
+      /* bỏ qua thao tác lỗi, làm tiếp cái khác */
+    }
+  }
+
+  for (const [date, patch] of dayPatches) {
+    if (!Object.keys(patch).length) continue
+    undo.days.push({ date, prev: (await db.dayLogs.get(date)) ?? null })
+    await updateDay(date, patch)
+  }
+  if (facts.length) {
+    const prev = s.aboutMe ?? []
+    const fresh = facts.filter((f) => !prev.some((p) => p.toLowerCase() === f.toLowerCase()))
+    if (fresh.length) {
+      undo.facts = prev
+      await setSetting('aboutMe', [...prev, ...fresh].slice(-80))
+      done.push(...fresh.map((f) => `🐰 Bông nhớ: ${f}`))
+    }
+  }
+  return { reply: j.reply?.trim() || `Em ghi lại hết rồi nha ${v.you} 🐰`, done, undo }
+}
+
+/** Hoàn tác lần ghi vừa rồi. */
+export async function undoFile(u: Undo) {
+  for (const a of u.adds) await db.table(a.table).delete(a.id)
+  for (const d of u.days) {
+    if (d.prev) await db.dayLogs.put(d.prev)
+    else await db.dayLogs.delete(d.date)
+  }
+  for (const h of u.habits) {
+    if (h.prev) await db.habitChecks.put(h.prev)
+    else await db.habitChecks.delete(h.key)
+  }
+  if (u.facts) await setSetting('aboutMe', u.facts)
+}

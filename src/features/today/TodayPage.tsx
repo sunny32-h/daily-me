@@ -19,6 +19,7 @@ import { LetterTodayCard } from '../letters/LettersTab'
 import { PeopleTodayCard } from '../people/PeoplePage'
 import { SummaryTodayCard } from '../bong/SummaryTodayCard'
 import NewsTodayCard from '../news/NewsTodayCard'
+import AskTodayCard from '../ask/AskTodayCard'
 import { countDaysUsed, stageOf } from '../achievements/stats'
 import { HabitRow } from '../plan/HabitsTab'
 import { isScheduled, useHabitDone, useHabits, useHabitStreaks } from '../../db/habits'
@@ -121,6 +122,7 @@ export default function TodayPage({ settings }: { settings: Settings }) {
       )}
 
       <LetterTodayCard />
+      <AskTodayCard />
       <NewsTodayCard />
       <PeopleTodayCard />
       <SummaryTodayCard />

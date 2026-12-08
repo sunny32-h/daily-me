@@ -29,12 +29,14 @@ const groups: { title: string; tiles: Tile[] }[] = [
       { icon: '🫙', label: 'Mục tiêu & Wish jar', to: '/muc-tieu' },
       { icon: '🎂', label: 'Người quen', to: '/nguoi-quen' },
       { icon: '📰', label: 'Tin tức & chứng khoán', to: '/tin-tuc' },
+      { icon: '🍿', label: 'Gợi ý phim & sách', to: '/goi-y' },
     ],
   },
   {
     title: 'Bạn nhỏ',
     tiles: [
       { icon: '💬', label: 'Nói chuyện với Bông', to: '/bong' },
+      { icon: '🙋', label: 'Bông hỏi nè', to: '/bong-hoi' },
       { icon: '🏅', label: 'Thành tích', to: '/thanh-tich' },
       { icon: '🎞️', label: 'Tổng kết', to: '/tong-ket' },
     ],

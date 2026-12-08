@@ -32,6 +32,8 @@ const AchievementsPage = lazy(() => import('./features/achievements/Achievements
 const ChatPage = lazy(() => import('./features/bong/ChatPage'))
 const SummaryPage = lazy(() => import('./features/bong/SummaryPage'))
 const NewsPage = lazy(() => import('./features/news/NewsPage'))
+const PicksPage = lazy(() => import('./features/picks/PicksPage'))
+const AskPage = lazy(() => import('./features/ask/AskPage'))
 
 export default function App() {
   const settings = useSettings()
@@ -82,6 +84,8 @@ export default function App() {
           <Route path="/bong" element={<ChatPage />} />
           <Route path="/tong-ket" element={<SummaryPage />} />
           <Route path="/tin-tuc" element={<NewsPage />} />
+          <Route path="/goi-y" element={<PicksPage />} />
+          <Route path="/bong-hoi" element={<AskPage />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
         </Suspense>

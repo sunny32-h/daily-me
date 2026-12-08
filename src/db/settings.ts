@@ -26,6 +26,8 @@ export interface Settings {
   newsTopics: string[]
   /** Mã cổ phiếu theo dõi (FPT, VNM…) */
   stockWatch: string[]
+  /** Những điều Bông biết thêm về mình (từ mục Bông hỏi) */
+  aboutMe: string[]
 }
 
 export interface AiShare {
@@ -70,6 +72,7 @@ export const DEFAULT_SETTINGS: Settings = {
   aiShare: DEFAULT_AI_SHARE,
   newsTopics: NEWS_TOPICS,
   stockWatch: [],
+  aboutMe: [],
 }
 
 export async function loadSettings(): Promise<Settings> {

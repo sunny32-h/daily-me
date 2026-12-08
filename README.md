@@ -60,7 +60,9 @@ Cài lên iPhone: mở link bằng **Safari** → nút **Chia sẻ** → **Thêm
 ## Tin tức & chứng khoán
 - **Khác → 📰 Tin tức & chứng khoán**, và một thẻ trên màn Hôm nay. Mỗi sáng (sau 5h) máy chủ lấy tin mới từ các chuyên mục RSS của VnExpress, Bông (Gemini) đọc rồi tóm tắt; bấm vào nguồn để mở bài gốc.
 - Chứng khoán: VN-Index, HNX và các mã mình tự thêm, giá đóng cửa theo ngày lấy từ VNDirect (số thật, không qua AI). Chỉ để tham khảo, Bông không khuyên mua bán.
-- Máy chủ chỉ lấy giùm từ 2 trang này (danh sách `FEED_HOSTS` trong `supabase/functions/bong-ai/index.ts`).
+- **Khác → 🍿 Gợi ý phim & sách**: Bông chọn 6 phim từ bảng Netflix Top 10 toàn cầu tuần này, và 5 cuốn sách theo nhận xét của Bông về mình. Bấm "+ Muốn xem/đọc" để thêm vào Sách/Phim.
+- **🙋 Bông hỏi nè** (thẻ trên Hôm nay hoặc mục Khác): Bông hỏi những gì hôm nay còn thiếu + vài câu để hiểu mình hơn. Trả lời tự nhiên một chỗ, Bông tự ghi vào mood, giấc ngủ, nước, chi tiêu, việc, thói quen, sách/phim, người quen, điều ước… Có nút Hoàn tác. Những điều Bông biết về mình xem/xoá được ở cuối trang.
+- Máy chủ chỉ lấy giùm từ 3 trang (VnExpress, VNDirect, Netflix Top 10) (danh sách `FEED_HOSTS` trong `supabase/functions/bong-ai/index.ts`).
 
 ## Giới hạn đã biết
 - Không có widget màn hình chính.
