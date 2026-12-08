@@ -5,7 +5,7 @@ import { createClient } from 'npm:@supabase/supabase-js@2'
 
 const BASE = 'https://generativelanguage.googleapis.com/v1beta'
 const KEY = Deno.env.get('GEMINI_API_KEY') ?? ''
-const LIMIT = Number(Deno.env.get('DAILY_LIMIT') ?? 60)
+const LIMIT = Number(Deno.env.get('DAILY_LIMIT') ?? 0) // 0 = không giới hạn
 
 const cors = {
   'Access-Control-Allow-Origin': '*',
@@ -45,7 +45,7 @@ Deno.serve(async (req) => {
     // Đếm lượt (chỉ tính lượt hỏi thật)
     const { data: n, error } = await userClient.rpc('ai_hit')
     if (error) return json({ error: 'quota-check', detail: error.message }, 500)
-    if ((n as number) > LIMIT) return json({ error: 'limit', limit: LIMIT }, 429)
+    if (LIMIT > 0 && (n as number) > LIMIT) return json({ error: 'limit', limit: LIMIT }, 429)
     res = await fetch(`${BASE}/models/${model}:generateContent`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'x-goog-api-key': KEY },

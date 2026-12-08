@@ -42,7 +42,7 @@ Mọi người dùng app đều xài chung key của chủ app, nên key chỉ n
 1. Lấy key ở https://aistudio.google.com/apikey (thường bắt đầu bằng `AIza`).
 2. Supabase → **Edge Functions → Secrets** → **Add new secret**:
    - Name: `GEMINI_API_KEY`, Value: dán key → **Save**.
-   - (Tuỳ chọn) `DAILY_LIMIT` = số lượt mỗi người mỗi ngày, mặc định 60.
+   - (Tuỳ chọn) `DAILY_LIMIT` = số lượt mỗi người mỗi ngày. Không đặt = không giới hạn.
 3. Hàm `bong-ai` (code ở `supabase/functions/bong-ai/index.ts`) đã được deploy, tắt "Verify JWT" vì hàm tự kiểm tra đăng nhập.
 4. Đổi key: chỉ cần sửa secret, không cần build lại app.
 

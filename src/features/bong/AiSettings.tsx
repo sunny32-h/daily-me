@@ -1,9 +1,7 @@
 import { useEffect, useState } from 'react'
 import { setSetting, type AiShare, type Settings } from '../../db/settings'
-import { useHasKey } from '../../lib/ai'
+import { checkKey, getModel, useHasKey } from '../../lib/ai'
 import { sb } from '../../sync/supabase'
-
-export const AI_DAILY_LIMIT = 60
 
 const SHARE: { id: keyof AiShare; icon: string; label: string }[] = [
   { id: 'mood', icon: '🌈', label: 'Mood & điều vui' },
@@ -20,6 +18,22 @@ const SHARE: { id: keyof AiShare; icon: string; label: string }[] = [
 export default function AiSettings({ settings }: { settings: Settings }) {
   const ready = useHasKey()
   const [used, setUsed] = useState<number | null>(null)
+  const [model, setModel] = useState(getModel())
+  const [busy, setBusy] = useState(false)
+
+  const repick = async () => {
+    setBusy(true)
+    try {
+      setModel(await checkKey())
+    } catch {
+      /* lỗi mạng: giữ model cũ */
+    }
+    setBusy(false)
+  }
+
+  useEffect(() => {
+    if (ready) repick()
+  }, [ready])
 
   useEffect(() => {
     if (!ready) return
@@ -41,7 +55,7 @@ export default function AiSettings({ settings }: { settings: Settings }) {
           <p className="font-bold">{ready ? 'Bông AI đã sẵn sàng' : 'Đăng nhập để dùng Bông AI'}</p>
           <p className="text-[13px] text-ink-soft">
             {ready
-              ? `Hôm nay đã hỏi ${used ?? '…'} lượt (tối đa ${AI_DAILY_LIMIT} lượt/ngày)`
+              ? `Hôm nay đã hỏi ${used ?? '…'} lượt · đang dùng ${busy ? '…' : model}`
               : 'Đăng nhập ở mục Tài khoản ngay bên trên là Bông nói chuyện được liền, không cần cài gì thêm.'}
           </p>
         </div>
