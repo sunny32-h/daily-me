@@ -32,7 +32,7 @@ export default function PicksPage() {
 
   useEffect(() => {
     if (!ready || !navigator.onLine || inCooldown()) return
-    if (!movies) loadMovies()
+    if (!movies || movies.auto) loadMovies()
     if (!books) loadBooks()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready])

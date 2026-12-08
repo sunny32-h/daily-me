@@ -23,6 +23,8 @@ export interface Movies {
   week: string
   picks: MoviePick[]
   at: number
+  /** true = Bông chưa chọn được, đang hiện tạm top đầu bảng */
+  auto?: boolean
 }
 export interface Books {
   about?: string
@@ -104,11 +106,12 @@ ${await chatContext(s)}`
       } catch {
         picks = []
       }
-      if (!picks.length)
+      const auto = !picks.length
+      if (auto)
         picks = top
           .filter((r) => r[2] === '1' || r[2] === '2')
           .map((r) => ({ title: r[3], kind: r[1].startsWith('Films') ? 'movie' : 'series', why: `Đang hạng ${r[2]} ${cat(r[1])} trên Netflix tuần này.` }))
-      const m: Movies = { week, picks, at: Date.now() }
+      const m: Movies = { week, picks, at: Date.now(), auto }
       save(MOVIE_KEY(), m)
       return m
     } finally {

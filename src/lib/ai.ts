@@ -164,6 +164,7 @@ async function generate(
       lastErr = e
       if (status === 404) skip(model, false, 7 * 24 * HOUR) // Google gỡ / không mở cho key này → 1 tuần sau thử lại
       else if ((status === 429 && google) || status === 403) skip(model, opts.search, HOUR) // hết lượt → 1 tiếng sau thử lại
+      else if (status && status >= 500) skip(model, opts.search, 5 * 60_000) // Google đang bận → thử model khác, 5 phút sau quay lại
       else throw e
     }
   }
