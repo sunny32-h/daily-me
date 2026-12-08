@@ -28,6 +28,10 @@ export interface Settings {
   stockWatch: string[]
   /** Những điều Bông biết thêm về mình (từ mục Bông hỏi) */
   aboutMe: string[]
+  /** Trang trí lễ: 'auto' theo ngày, 'off' tắt, hoặc id 1 dịp lễ để xem thử */
+  holiday: string
+  /** Hiệu ứng rơi (tuyết, cánh hoa…) */
+  holidayFx: boolean
 }
 
 export interface AiShare {
@@ -73,6 +77,8 @@ export const DEFAULT_SETTINGS: Settings = {
   newsTopics: NEWS_TOPICS,
   stockWatch: [],
   aboutMe: [],
+  holiday: 'auto',
+  holidayFx: true,
 }
 
 export async function loadSettings(): Promise<Settings> {

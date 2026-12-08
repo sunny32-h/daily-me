@@ -1,4 +1,6 @@
 import type { ReactNode } from 'react'
+import { hidesBow, WearMid, WearTop } from './BongWear'
+import { useCurrentHoliday, type Wear } from '../features/holiday/holidays'
 
 /**
  * Bé Bông — thỏ trắng tròn, tai có nơ hồng, má hồng.
@@ -254,7 +256,7 @@ function sparkles(pose: BongPose) {
   return null
 }
 
-export function BongSvg({ pose }: { pose: BongPose }) {
+export function BongSvg({ pose, wear }: { pose: BongPose; wear?: Wear | null }) {
   const face = faceOf[pose]
   const lift = pose === 'happy-jump' ? -8 : 0
   return (
@@ -276,8 +278,8 @@ export function BongSvg({ pose }: { pose: BongPose }) {
         <g transform={pose === 'sad-hug' || pose === 'sleep' ? 'rotate(22 124 70)' : 'rotate(12 124 70)'}>
           <ellipse cx={124} cy={44} rx={16} ry={38} fill="#fff" stroke={BODY_LINE} strokeWidth={3} />
           <ellipse cx={124} cy={48} rx={8} ry={27} fill={PINK} opacity={0.7} />
-          {/* nơ hồng */}
-          <g transform="translate(124 26)">
+          {/* nơ hồng (giấu khi đội mũ / cài hoa) */}
+          <g transform="translate(124 26)" display={hidesBow(wear) ? 'none' : undefined}>
             <path d="M0 0 L-17 -10 Q-21 0 -17 10 Z" fill={PINK_DEEP} stroke="#E2779F" strokeWidth={2} strokeLinejoin="round" />
             <path d="M0 0 L17 -10 Q21 0 17 10 Z" fill={PINK_DEEP} stroke="#E2779F" strokeWidth={2} strokeLinejoin="round" />
             <circle r={5} fill="#FFC6D8" stroke="#E2779F" strokeWidth={2} />
@@ -290,7 +292,9 @@ export function BongSvg({ pose }: { pose: BongPose }) {
         <ellipse cx={136} cy={132} rx={11} ry={7} fill={PINK} opacity={0.75} />
         <Eyes face={face} />
         <Mouth face={face} />
+        <WearMid wear={wear} />
         <Prop pose={pose} />
+        <WearTop wear={wear} noHat={pose === 'crown'} />
       </g>
     </svg>
   )
@@ -300,15 +304,20 @@ export default function Bong({
   pose = 'hello',
   size = 96,
   className = '',
+  wear,
 }: {
   pose?: BongPose
   size?: number
   className?: string
+  /** phụ kiện; bỏ trống = theo dịp lễ đang diễn ra, null = không đeo */
+  wear?: Wear | null
 }) {
   const png = pngFor(pose)
+  const { h } = useCurrentHoliday()
+  const w = wear === undefined ? h?.wear : wear
   return (
     <div className={`shrink-0 ${className}`} style={{ width: size, height: size }}>
-      {png ? <img src={png} alt="Bé Bông" className="h-full w-full object-contain" /> : <BongSvg pose={pose} />}
+      {png ? <img src={png} alt="Bé Bông" className="h-full w-full object-contain" /> : <BongSvg pose={pose} wear={w} />}
     </div>
   )
 }

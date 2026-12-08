@@ -20,6 +20,7 @@ import { PeopleTodayCard } from '../people/PeoplePage'
 import { SummaryTodayCard } from '../bong/SummaryTodayCard'
 import NewsTodayCard from '../news/NewsTodayCard'
 import AskTodayCard from '../ask/AskTodayCard'
+import HolidayBanner from '../holiday/HolidayBanner'
 import { countDaysUsed, stageOf } from '../achievements/stats'
 import { HabitRow } from '../plan/HabitsTab'
 import { isScheduled, useHabitDone, useHabits, useHabitStreaks } from '../../db/habits'
@@ -96,6 +97,7 @@ export default function TodayPage({ settings }: { settings: Settings }) {
       </div>
       <h1 className="mb-3 text-[26px] leading-tight font-extrabold">{greeting(v, now)}</h1>
       <BongLive page="today" pose={line.pose}>{line.text}</BongLive>
+      <HolidayBanner />
 
       {/* Hỏi chế độ nhẹ nhàng */}
       {needSoftAsk && (

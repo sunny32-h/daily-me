@@ -6,17 +6,27 @@ import { loadSettings } from '../../db/settings'
 import { ask, fetchFeed, parseJson } from '../../lib/ai'
 import { toKey } from '../../lib/date'
 import { chatContext, persona } from '../bong/context'
+import { lookupBook, lookupFilm, type Found } from './lookup'
 
-export interface MoviePick {
+interface Ref {
+  /** Tóm tắt nội dung (Bông viết lại từ Wikipedia / Open Library) */
+  summary?: string
+  image?: string
+  url?: string
+  source?: string
+}
+export interface MoviePick extends Ref {
   title: string
   kind: 'movie' | 'series'
   genre?: string
   why: string
   rank?: string
 }
-export interface BookPick {
+export interface BookPick extends Ref {
   title: string
+  original?: string
   author?: string
+  year?: number
   why: string
 }
 export interface Movies {
@@ -33,8 +43,10 @@ export interface Books {
 }
 
 const weekKey = () => toKey(startOfWeek(new Date(), { weekStartsOn: 1 }))
-const MOVIE_KEY = () => `dm-picks-movies-${weekKey()}`
-const BOOK_KEY = () => `dm-picks-books-${weekKey()}`
+const MOVIE_KEY = () => `dm-picks2-movies-${weekKey()}`
+const BOOK_KEY = () => `dm-picks2-books-${weekKey()}`
+// dọn bản gợi ý cũ (chưa tra Wikipedia)
+for (const k of Object.keys(localStorage)) if (k.startsWith('dm-picks-')) localStorage.removeItem(k)
 
 /* ---- lưu tạm + báo giao diện ---- */
 const subs = new Set<() => void>()
@@ -72,6 +84,20 @@ async function mediaTaste() {
       .slice(-40)
       .join('; ')
   return { books: line('book') || '(chưa có)', films: line('film') || '(chưa có)' }
+}
+
+/** Bông viết lại tóm tắt tiếng Việt CHỈ từ đoạn tra được (không bịa). */
+async function summarize(items: { name: string; f: Found }[], what: string): Promise<string[]> {
+  if (!items.length) return []
+  const sys = `Viết tóm tắt nội dung ${what} bằng tiếng Việt, mỗi cái 2 câu ngắn, dễ hiểu, KHÔNG tiết lộ kết thúc.
+CHỈ dùng thông tin trong đoạn trích được đưa (từ Wikipedia/Open Library). Đoạn trích ít thông tin thì viết ngắn đúng những gì có, không thêm thắt.
+Chỉ trả về JSON: {"s":["tóm tắt 1","tóm tắt 2",...]} đúng thứ tự.`
+  const text = items.map((x, i) => `[${i}] ${x.name}\n${x.f.extract}`).join('\n\n')
+  try {
+    return parseJson<{ s: string[] }>(await ask(sys, [{ role: 'user', text }], { json: true, temperature: 0.3 }))?.s ?? []
+  } catch {
+    return []
+  }
 }
 
 let movieRun: Promise<Movies> | null = null
@@ -112,6 +138,11 @@ ${await chatContext(s)}`
         picks = top
           .filter((r) => r[2] === '1' || r[2] === '2')
           .map((r) => ({ title: r[3], kind: r[1].startsWith('Films') ? 'movie' : 'series', why: `Đang hạng ${r[2]} ${cat(r[1])} trên Netflix tuần này.` }))
+      // Tra Wikipedia từng phim → tóm tắt nội dung thật + poster
+      const found = await Promise.all(picks.map((p) => lookupFilm(p.title, p.kind).catch(() => null)))
+      const withF = picks.map((p, i) => ({ p, f: found[i] })).filter((x): x is { p: MoviePick; f: Found } => !!x.f)
+      const sums = await summarize(withF.map((x) => ({ name: x.p.title, f: x.f })), 'phim')
+      withF.forEach((x, i) => Object.assign(x.p, { summary: sums[i], image: x.f.image, url: x.f.url, source: x.f.source }))
       const m: Movies = { week, picks, at: Date.now(), auto }
       save(MOVIE_KEY(), m)
       return m
@@ -131,18 +162,37 @@ export function fetchBooks(): Promise<Books> {
       const prev = read<Books>(BOOK_KEY())?.picks.map((b) => b.title).join('; ')
       const sys = `${persona(s)}
 
-Nhiệm vụ: Bông tự nhận xét ngắn về người dùng dựa vào dữ liệu (2–3 câu, dịu dàng, không phán xét: dạo này thế nào, cần gì), rồi gợi ý 5 cuốn sách hợp với người dùng lúc này.
-Chỉ gợi ý sách CÓ THẬT, ưu tiên sách đã có bản tiếng Việt; ghi đúng tên sách và tác giả. Không gợi ý sách đã đọc${prev ? `, và khác các cuốn: ${prev}` : ''}.
-Trộn thể loại (truyện, phát triển bản thân nhẹ nhàng, sách hay để thư giãn…). Không gợi ý sách ăn kiêng / giảm cân.
-Chỉ trả về JSON: {"about":"Em thấy dạo này...","picks":[{"title":"...","author":"...","why":"1 câu vì sao hợp"}]}
+Nhiệm vụ: Bông tự nhận xét ngắn về người dùng dựa vào dữ liệu (2–3 câu, dịu dàng, không phán xét: dạo này thế nào, cần gì), rồi đề xuất 8 cuốn sách hợp với người dùng lúc này.
+Chỉ đề xuất sách NỔI TIẾNG, CÓ THẬT (app sẽ tra Wikipedia để kiểm tra, sách không có thật sẽ bị loại), ưu tiên sách đã có bản tiếng Việt.
+Mỗi cuốn ghi: "title" = tên bản tiếng Việt (đúng tên phát hành ở Việt Nam, nếu là sách Việt thì tên gốc), "original" = tên gốc tiếng Anh/ngôn ngữ gốc (nếu là sách dịch), "author" = tác giả, "why" = 1 câu vì sao hợp.
+Không đề xuất sách đã đọc${prev ? `, và khác các cuốn: ${prev}` : ''}. Trộn thể loại. Không đề xuất sách ăn kiêng / giảm cân.
+Chỉ trả về JSON: {"about":"Em thấy dạo này...","picks":[{"title":"...","original":"...","author":"...","why":"..."}]}
 
 Sách người dùng đã có: ${taste.books}
 
 Dữ liệu người dùng:
 ${await chatContext(s)}`
-      const j = parseJson<Books>(await ask(sys, [{ role: 'user', text: 'Bông gợi ý sách cho mình nha' }], { json: true, temperature: 0.8 }))
+      const j = parseJson<{ about?: string; picks?: BookPick[] }>(await ask(sys, [{ role: 'user', text: 'Bông gợi ý sách cho mình nha' }], { json: true, temperature: 0.8 }))
       if (!j?.picks?.length) throw new Error('Em nghĩ chưa ra, thử lại xíu nha 🥺')
-      const b: Books = { about: j.about, picks: j.picks.slice(0, 5), at: Date.now() }
+
+      // Tra từng cuốn: chỉ giữ cuốn tìm thấy trên Wikipedia / Open Library
+      const found = await Promise.all(j.picks.slice(0, 8).map((p) => lookupBook(p.title, p.original, p.author).catch(() => null)))
+      const ok = j.picks
+        .slice(0, 8)
+        .map((p, i) => ({ p, f: found[i] }))
+        .filter((x): x is { p: BookPick; f: Found } => !!x.f)
+        .slice(0, 5)
+      if (!ok.length) throw new Error('Em tra chưa ra cuốn nào chắc chắn có thật, bấm Gợi ý khác giúp em nha 🥺')
+      const sums = await summarize(ok.map((x) => ({ name: `${x.p.title}${x.p.author ? ` – ${x.p.author}` : ''}`, f: x.f })), 'sách')
+      const picks: BookPick[] = ok.map((x, i) => ({
+        ...x.p,
+        year: x.f.year,
+        summary: sums[i],
+        image: x.f.image,
+        url: x.f.url,
+        source: x.f.source,
+      }))
+      const b: Books = { about: j.about, picks, at: Date.now() }
       save(BOOK_KEY(), b)
       return b
     } finally {

@@ -4,7 +4,7 @@ import { SubPage, toast } from '../../components/ui'
 import Bong from '../../components/Bong'
 import { AiError, inCooldown, useHasKey } from '../../lib/ai'
 import { useVoice } from '../../lib/useVoice'
-import { addToList, fetchBooks, fetchMovies, useBooks, useMovies } from './picks'
+import { addToList, fetchBooks, fetchMovies, useBooks, useMovies, type BookPick, type MoviePick } from './picks'
 
 const oops = (e: unknown) => toast(e instanceof AiError || e instanceof Error ? e.message : 'Em bị lỗi xíu, thử lại nha 🥺')
 
@@ -66,20 +66,18 @@ export default function PicksPage() {
           <>
             <ul className="grid gap-3">
               {movies.picks.map((m, i) => (
-                <li key={i} className="flex gap-3">
-                  <span className="text-2xl">{m.kind === 'series' ? '📺' : '🎞️'}</span>
-                  <div className="min-w-0 flex-1">
-                    <p className="font-bold leading-snug">{m.title}</p>
-                    <p className="text-[12px] text-ink-soft">{[m.kind === 'series' ? 'Phim bộ' : 'Phim lẻ', m.genre, m.rank].filter(Boolean).join(' · ')}</p>
-                    <p className="mt-0.5 text-[14px] leading-snug">{m.why}</p>
-                  </div>
-                  <button className="self-start rounded-full bg-pink-soft px-2.5 py-1 text-xs font-extrabold" onClick={() => add(m.kind, m.title)}>
-                    + Muốn xem
-                  </button>
-                </li>
+                <Item
+                  key={i}
+                  icon={m.kind === 'series' ? '📺' : '🎞️'}
+                  title={m.title}
+                  meta={[m.kind === 'series' ? 'Phim bộ' : 'Phim lẻ', m.genre, m.rank].filter(Boolean).join(' · ')}
+                  pick={m}
+                  btn="+ Muốn xem"
+                  onAdd={() => add(m.kind, m.title)}
+                />
               ))}
             </ul>
-            <p className="mt-3 text-[12px] text-ink-soft">Lấy từ bảng Netflix Top 10 toàn cầu tuần {movies.week.split('-').reverse().join('/')}. Mỗi tuần em chọn lại.</p>
+            <p className="mt-3 text-[12px] text-ink-soft">Lấy từ bảng Netflix Top 10 toàn cầu tuần {movies.week.split('-').reverse().join('/')}, tóm tắt tra từ Wikipedia. Mỗi tuần em chọn lại.</p>
           </>
         ) : (
           <p className="py-2 text-center text-sm text-ink-soft">{busyM ? 'Bông đang lướt bảng phim hot…' : 'Bấm Chọn lại để xem nha'}</p>
@@ -103,25 +101,60 @@ export default function PicksPage() {
             )}
             <ul className="grid gap-3">
               {books.picks.map((b, i) => (
-                <li key={i} className="flex gap-3">
-                  <span className="text-2xl">📖</span>
-                  <div className="min-w-0 flex-1">
-                    <p className="font-bold leading-snug">{b.title}</p>
-                    {b.author && <p className="text-[12px] text-ink-soft">{b.author}</p>}
-                    <p className="mt-0.5 text-[14px] leading-snug">{b.why}</p>
-                  </div>
-                  <button className="self-start rounded-full bg-pink-soft px-2.5 py-1 text-xs font-extrabold" onClick={() => add('book', b.title)}>
-                    + Muốn đọc
-                  </button>
-                </li>
+                <Item
+                  key={i}
+                  icon="📖"
+                  title={b.title}
+                  meta={[b.original && b.original !== b.title ? b.original : '', b.author, b.year].filter(Boolean).join(' · ')}
+                  pick={b}
+                  btn="+ Muốn đọc"
+                  onAdd={() => add('book', b.title)}
+                />
               ))}
             </ul>
-            <p className="mt-3 text-[12px] text-ink-soft">Bông gợi ý theo nhật ký và những gì Bông biết về {v.p}. Tên sách do AI nhớ, có thể lệch chút xíu nha.</p>
+            <p className="mt-3 text-[12px] text-ink-soft">Bông gợi ý theo nhật ký và những gì Bông biết về {v.p}. Cuốn nào cũng được tra trên Wikipedia / Open Library, tóm tắt lấy từ đó.</p>
           </>
         ) : (
           <p className="py-2 text-center text-sm text-ink-soft">{busyB ? 'Bông đang lục kệ sách…' : 'Bấm Gợi ý khác để xem nha'}</p>
         )}
       </section>
     </SubPage>
+  )
+}
+
+/** 1 dòng gợi ý: ảnh bìa/poster, tên, tóm tắt nội dung, vì sao hợp, nguồn. */
+function Item({ icon, title, meta, pick, btn, onAdd }: { icon: string; title: string; meta: string; pick: MoviePick | BookPick; btn: string; onAdd: () => void }) {
+  const [open, setOpen] = useState(false)
+  return (
+    <li className="flex gap-3">
+      {pick.image ? (
+        <img src={pick.image} alt="" loading="lazy" className="h-[84px] w-[58px] shrink-0 rounded-lg object-cover shadow-sm" />
+      ) : (
+        <span className="flex h-[84px] w-[58px] shrink-0 items-center justify-center rounded-lg bg-pink-soft text-2xl">{icon}</span>
+      )}
+      <div className="min-w-0 flex-1">
+        <p className="font-bold leading-snug">{title}</p>
+        {meta && <p className="text-[12px] text-ink-soft">{meta}</p>}
+        {pick.summary ? (
+          <p className={`mt-1 text-[14px] leading-snug ${open ? '' : 'line-clamp-3'}`} onClick={() => setOpen((x) => !x)}>
+            <span className="font-bold">Nội dung: </span>
+            {pick.summary}
+          </p>
+        ) : (
+          <p className="mt-1 text-[13px] text-ink-soft">Em chưa tra được tóm tắt cho phim này.</p>
+        )}
+        <p className="mt-1 text-[14px] leading-snug">🐰 {pick.why}</p>
+        <div className="mt-1.5 flex items-center gap-3">
+          <button className="rounded-full bg-pink-soft px-2.5 py-1 text-xs font-extrabold" onClick={onAdd}>
+            {btn}
+          </button>
+          {pick.url && (
+            <a href={pick.url} target="_blank" rel="noreferrer" className="text-[12px] text-ink-soft underline">
+              {pick.source} ↗
+            </a>
+          )}
+        </div>
+      </div>
+    </li>
   )
 }

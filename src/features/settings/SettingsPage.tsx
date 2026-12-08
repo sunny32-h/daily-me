@@ -1,3 +1,4 @@
+import HolidaySettings from '../holiday/HolidaySettings'
 import { useEffect, useState, type ReactNode } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { setSetting, type NagLevel, type Pronoun, type Settings, type ThemeMode } from '../../db/settings'
@@ -74,6 +75,10 @@ export default function SettingsPage({ settings }: { settings: Settings }) {
       </Section>
 
 
+
+      <Section title="Trang trí lễ 🎄">
+        <HolidaySettings settings={settings} />
+      </Section>
 
       <Section title="Tài khoản ☁️">
         <AccountSection />

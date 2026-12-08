@@ -1,3 +1,4 @@
+import HolidayLayer, { useHolidaySync } from './features/holiday/HolidayLayer'
 import { HashRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { useSettings } from './db/settings'
 import { useTheme } from './lib/theme'
@@ -38,6 +39,7 @@ const AskPage = lazy(() => import('./features/ask/AskPage'))
 export default function App() {
   const settings = useSettings()
   useTheme(settings?.theme)
+  useHolidaySync(settings)
   useEffect(() => startSync(), [])
 
   if (!settings)
@@ -52,6 +54,7 @@ export default function App() {
   return (
     <HashRouter>
       <ToastHost />
+      <HolidayLayer />
       <Reminders />
       <BadgeWatcher />
       <main className="safe-top mx-auto min-h-dvh max-w-[480px] px-4 pb-[calc(96px+env(safe-area-inset-bottom))]">

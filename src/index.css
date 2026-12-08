@@ -297,3 +297,108 @@ select {
 @media (prefers-reduced-motion: reduce) {
   .paper-drop, .envelope-open { animation: none; }
 }
+
+/* ================= Trang trí lễ ================= */
+.fx {
+  position: absolute;
+  top: -48px;
+  display: block;
+  will-change: transform;
+  animation-iteration-count: infinite;
+  animation-timing-function: linear;
+}
+.fx-fall { animation-name: fx-fall; }
+.fx-fall.fx-spin { animation-name: fx-fall-spin; }
+.fx-snow { filter: drop-shadow(0 0 1.5px rgba(110, 130, 190, 0.75)); }
+.fx-rise { top: auto; bottom: -60px; animation-name: fx-rise; animation-timing-function: ease-in-out; }
+.fx-fly { animation-name: fx-fly; }
+.fx-twinkle { animation-name: fx-twinkle; animation-timing-function: ease-in-out; }
+@keyframes fx-fall {
+  0% { transform: translate3d(0, 0, 0); }
+  50% { transform: translate3d(var(--drift), 55vh, 0); }
+  100% { transform: translate3d(calc(var(--drift) * -0.4), 112vh, 0); }
+}
+@keyframes fx-fall-spin {
+  0% { transform: translate3d(0, 0, 0) rotate(0deg); }
+  50% { transform: translate3d(var(--drift), 55vh, 0) rotate(calc(var(--spin) * 0.5)); }
+  100% { transform: translate3d(calc(var(--drift) * -0.4), 112vh, 0) rotate(var(--spin)); }
+}
+@keyframes fx-rise {
+  0% { transform: translate3d(0, 0, 0) rotate(-6deg); opacity: 0; }
+  10% { opacity: 1; }
+  50% { transform: translate3d(var(--drift), -55vh, 0) rotate(6deg); }
+  90% { opacity: 1; }
+  100% { transform: translate3d(calc(var(--drift) * -0.5), -112vh, 0) rotate(-4deg); opacity: 0; }
+}
+@keyframes fx-fly {
+  0% { transform: translate3d(-60vw, 0, 0); }
+  25% { transform: translate3d(-20vw, -24px, 0); }
+  50% { transform: translate3d(20vw, 10px, 0); }
+  75% { transform: translate3d(60vw, -18px, 0); }
+  100% { transform: translate3d(110vw, 0, 0); }
+}
+@keyframes fx-twinkle {
+  0%, 100% { transform: scale(0.5) rotate(0deg); opacity: 0.15; }
+  50% { transform: scale(1.1) rotate(20deg); opacity: 1; }
+}
+.fx-burst { transform: translate(-50%, -50%) scale(0); opacity: 0; animation: fx-burst 4.6s ease-out infinite; }
+@keyframes fx-burst {
+  0% { transform: translate(-50%, -50%) scale(0.1); opacity: 0; }
+  8% { opacity: 1; }
+  35% { transform: translate(-50%, -50%) scale(1); opacity: 0.95; }
+  60% { transform: translate(-50%, -40%) scale(1.08); opacity: 0; }
+  100% { opacity: 0; }
+}
+.blink { animation: blink 1.6s ease-in-out infinite; filter: drop-shadow(0 0 3px currentColor); }
+@keyframes blink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.35; }
+}
+.sway { animation: sway 3.2s ease-in-out infinite; transform-box: view-box; }
+@keyframes sway {
+  0%, 100% { transform: rotate(-5deg); }
+  50% { transform: rotate(5deg); }
+}
+.bob-soft { animation: bob-soft 2.4s ease-in-out infinite; transform-box: view-box; }
+@keyframes bob-soft {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-3px); }
+}
+.glow-pulse { animation: glow-pulse 2.2s ease-in-out infinite; }
+@keyframes glow-pulse {
+  0%, 100% { opacity: 0.55; }
+  50% { opacity: 1; }
+}
+.bat-flap { animation: bat-flap 0.35s ease-in-out infinite alternate; transform-origin: center; }
+@keyframes bat-flap {
+  from { transform: scaleY(1); }
+  to { transform: scaleY(0.55); }
+}
+.flicker { animation: flicker 0.9s ease-in-out infinite alternate; transform-box: fill-box; transform-origin: 50% 100%; }
+@keyframes flicker {
+  0% { transform: scale(1, 1) rotate(-2deg); opacity: 0.95; }
+  100% { transform: scale(0.88, 1.12) rotate(3deg); opacity: 1; }
+}
+.twinkle-slow { animation: fx-twinkle 3s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+@media (prefers-reduced-motion: reduce) {
+  .blink, .sway, .bob-soft, .glow-pulse, .bat-flap, .flicker, .twinkle-slow, .fx-burst { animation: none; }
+}
+.scene-fall { animation: scene-fall 8s linear infinite; }
+@keyframes scene-fall {
+  from { transform: translateY(0); }
+  to { transform: translateY(190px); }
+}
+.scene-burst { animation: scene-burst 3.6s ease-out infinite; transform-box: fill-box; transform-origin: center; opacity: 0; }
+@keyframes scene-burst {
+  0% { transform: scale(0.1); opacity: 0; }
+  10% { opacity: 1; }
+  45% { transform: scale(1); opacity: 0.95; }
+  70% { transform: scale(1.06) translateY(4px); opacity: 0; }
+  100% { opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .scene-fall, .scene-burst { animation: none; }
+  .scene-burst { opacity: 1; }
+}
+[data-garland='short'] .safe-top { padding-top: calc(max(16px, env(safe-area-inset-top)) + 20px); }
+[data-garland='tall'] .safe-top { padding-top: calc(max(16px, env(safe-area-inset-top)) + 40px); }
