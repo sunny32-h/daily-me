@@ -15,6 +15,9 @@ export interface Settings {
   lastBackupAt: number | null
   backupNudgeDismissedAt: number | null
   moodTags: string[]
+  /** Mục tiêu screen time mỗi ngày (phút) */
+  screenGoalMin: number | null
+  moneyCategories: string[]
 }
 
 export const DEFAULT_MOOD_TAGS = ['Học tập', 'Công việc', 'Tình cảm', 'Sức khoẻ', 'Tiền bạc']
@@ -29,6 +32,8 @@ export const DEFAULT_SETTINGS: Settings = {
   lastBackupAt: null,
   backupNudgeDismissedAt: null,
   moodTags: DEFAULT_MOOD_TAGS,
+  screenGoalMin: null,
+  moneyCategories: ['Ăn uống', 'Cafe', 'Đi lại', 'Mua sắm', 'Học tập', 'Giải trí', 'Khác'],
 }
 
 export async function loadSettings(): Promise<Settings> {

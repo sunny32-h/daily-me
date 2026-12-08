@@ -1,9 +1,10 @@
 import { useSearchParams } from 'react-router-dom'
-import { ComingSoon, PageTitle, Tabs } from '../../components/ui'
+import { PageTitle, Tabs } from '../../components/ui'
 import CalendarTab from './CalendarTab'
 import TasksTab from './TasksTab'
 import HabitsTab from './HabitsTab'
 import InboxTab from './InboxTab'
+import StudyTab from '../study/StudyTab'
 
 type Tab = 'lich' | 'viec' | 'thoi-quen' | 'inbox' | 'hoc-tap'
 
@@ -28,7 +29,7 @@ export default function PlanPage() {
       {tab === 'viec' && <TasksTab />}
       {tab === 'thoi-quen' && <HabitsTab />}
       {tab === 'inbox' && <InboxTab />}
-      {tab === 'hoc-tap' && <ComingSoon what="Góc học tập" batch={3} />}
+      {tab === 'hoc-tap' && <StudyTab />}
     </div>
   )
 }

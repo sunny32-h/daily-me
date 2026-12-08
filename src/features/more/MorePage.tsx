@@ -14,17 +14,17 @@ const groups: { title: string; tiles: Tile[] }[] = [
   {
     title: 'Bản thân',
     tiles: [
-      { icon: '🩺', label: 'Sức khoẻ', batch: 3 },
-      { icon: '🏋️', label: 'Gym', batch: 3 },
-      { icon: '🌸', label: 'Kinh nguyệt', batch: 3 },
-      { icon: '👗', label: 'Body diary', batch: 3 },
+      { icon: '🩺', label: 'Sức khoẻ', to: '/suc-khoe' },
+      { icon: '🏋️', label: 'Gym', to: '/gym' },
+      { icon: '🌸', label: 'Kinh nguyệt', to: '/kinh-nguyet' },
+      { icon: '👗', label: 'Body diary', to: '/body-diary' },
       { icon: '🛁', label: 'Self-care', to: '/self-care' },
     ],
   },
   {
     title: 'Cuộc sống',
     tiles: [
-      { icon: '💰', label: 'Tiền', batch: 3 },
+      { icon: '💰', label: 'Tiền', to: '/tien' },
       { icon: '📚', label: 'Sách/Phim', batch: 4 },
       { icon: '🫙', label: 'Mục tiêu & Wish jar', batch: 4 },
       { icon: '🎂', label: 'Người quen', batch: 4 },

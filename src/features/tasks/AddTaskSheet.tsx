@@ -16,6 +16,8 @@ export default function AddTaskSheet({
   withTime,
   onSaved,
   source,
+  defaultLabel,
+  title: sheetTitle,
 }: {
   open: boolean
   onClose: () => void
@@ -27,6 +29,8 @@ export default function AddTaskSheet({
   withTime?: boolean
   onSaved?: () => void
   source?: Task['source']
+  defaultLabel?: string
+  title?: string
 }) {
   const [title, setTitle] = useState('')
   const [date, setDate] = useState(todayKey())
@@ -49,19 +53,20 @@ export default function AddTaskSheet({
       setMore(true)
     } else {
       setTitle(initialTitle ?? '')
+      setLabel(defaultLabel ?? 'Cá nhân')
       setDate(initialDate ?? todayKey())
       setTime('')
       setNotes('')
       setPriority(2)
       setMore(!!withTime)
     }
-  }, [open, initialDate, task, initialTitle, withTime])
+  }, [open, initialDate, task, initialTitle, withTime, defaultLabel])
 
   const today = todayKey()
   const tomorrow = shiftKey(today, 1)
 
   return (
-    <Sheet open={open} onClose={onClose} title={task ? 'Sửa việc' : withTime ? 'Thêm lịch hẹn' : 'Thêm việc'}>
+    <Sheet open={open} onClose={onClose} title={task ? 'Sửa việc' : (sheetTitle ?? (withTime ? 'Thêm lịch hẹn' : 'Thêm việc'))}>
       <form
         onSubmit={async (e) => {
           e.preventDefault()

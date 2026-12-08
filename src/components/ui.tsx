@@ -2,6 +2,8 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import Bong, { type BongPose } from './Bong'
 import { moodInfo } from '../lib/mood'
+import { useNavigate } from 'react-router-dom'
+import { IconBack } from './icons'
 
 /* ---------- Bảng trượt từ dưới lên ---------- */
 export function Sheet({
@@ -229,6 +231,81 @@ export function ComingSoon({ what, batch }: { what: string; batch: number }) {
       <Bong pose="thinking" size={96} />
       <p className="mt-3 font-extrabold">{what} đang được em chuẩn bị nè</p>
       <p className="mt-1 text-sm text-ink-soft">Có trong đợt {batch} nha ✨</p>
+    </div>
+  )
+}
+
+/* ---------- Trang con có nút quay lại ---------- */
+export function SubPage({
+  title,
+  back = '/khac',
+  right,
+  children,
+}: {
+  title: ReactNode
+  back?: string
+  right?: ReactNode
+  children: ReactNode
+}) {
+  const nav = useNavigate()
+  return (
+    <div className="pop-in">
+      <button
+        className="bounce -ml-2 mb-1 rounded-full p-2"
+        aria-label="Quay lại"
+        onClick={() => (window.history.length > 1 && window.history.state?.idx > 0 ? nav(-1) : nav(back))}
+      >
+        <IconBack />
+      </button>
+      <PageTitle right={right}>{title}</PageTitle>
+      {children}
+    </div>
+  )
+}
+
+/* ---------- Nút chọn kiểu viên thuốc ---------- */
+export function Segmented<T extends string>({
+  value,
+  onChange,
+  options,
+}: {
+  value: T
+  onChange: (v: T) => void
+  options: [T, string][]
+}) {
+  return (
+    <div className="flex rounded-full bg-card p-1" role="tablist">
+      {options.map(([id, label]) => (
+        <button
+          key={id}
+          role="tab"
+          aria-selected={value === id}
+          className={`flex-1 rounded-full py-2 text-sm font-extrabold ${value === id ? 'bg-pink-soft text-ink' : 'text-ink-soft'}`}
+          onClick={() => onChange(id)}
+        >
+          {label}
+        </button>
+      ))}
+    </div>
+  )
+}
+
+/* ---------- Ô trống dễ thương ---------- */
+export function Empty({ pose = 'thinking', title, sub }: { pose?: BongPose; title: string; sub?: ReactNode }) {
+  return (
+    <div className="card flex flex-col items-center px-6 py-7 text-center">
+      <Bong pose={pose} size={88} />
+      <p className="mt-3 font-extrabold">{title}</p>
+      {sub && <p className="mt-1 text-sm text-ink-soft">{sub}</p>}
+    </div>
+  )
+}
+
+/* ---------- Thanh tiến độ ---------- */
+export function Bar({ value, color = 'var(--pink)' }: { value: number; color?: string }) {
+  return (
+    <div className="h-3 overflow-hidden rounded-full bg-pink-soft">
+      <div className="h-full rounded-full transition-all" style={{ width: `${Math.max(0, Math.min(100, value * 100))}%`, background: color }} />
     </div>
   )
 }

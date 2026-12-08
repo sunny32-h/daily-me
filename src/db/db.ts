@@ -110,6 +110,82 @@ export interface Transaction {
   moodAtTime?: number
 }
 
+export interface FixedBill {
+  id?: number
+  name: string
+  amount: number
+  dayOfMonth: number
+  /** 'YYYY-MM' của tháng đã trả gần nhất */
+  lastPaidMonth?: string
+}
+
+export interface Budget {
+  month: string // 'YYYY-MM'
+  amount: number
+}
+
+export interface SavingsGoal {
+  id?: number
+  name: string
+  icon?: string
+  target: number
+  saved: number
+  deposits?: { date: string; amount: number }[]
+}
+
+export interface Period {
+  id?: number
+  startDate: string
+  endDate?: string
+  symptoms?: { date: string; items: string[] }[]
+}
+
+export interface Exercise {
+  name: string
+  sets: number
+  reps: number
+  weight?: number
+}
+
+export interface Workout {
+  id?: number
+  date: string
+  exercises: Exercise[]
+  note?: string
+}
+
+export interface BodyEntry {
+  id?: number
+  date: string
+  photoBlob?: Blob
+  feeling?: string
+  measurements?: Record<string, number>
+  weight?: number
+}
+
+export interface Course {
+  id?: number
+  name: string
+  credits: number
+  score10?: number
+  semester: string
+}
+
+export interface TimetableRow {
+  id?: number
+  dayOfWeek: number // 1 = T2 … 7 = CN
+  start: string
+  end: string
+  subject: string
+  room?: string
+}
+
+export interface StudySession {
+  id?: number
+  date: string
+  minutes: number
+}
+
 export interface TextItem {
   id?: number
   text: string
@@ -127,15 +203,15 @@ export class DailyMeDB extends Dexie {
   habitChecks!: Table<HabitCheck, [number, string]>
   inboxItems!: EntityTable<InboxItem, 'id'>
   transactions!: EntityTable<Transaction, 'id'>
-  fixedBills!: Table<any, number>
-  budgets!: Table<any, string>
-  savingsGoals!: Table<any, number>
-  periods!: Table<any, number>
-  workouts!: Table<any, number>
-  bodyEntries!: Table<any, number>
-  courses!: Table<any, number>
-  timetable!: Table<any, number>
-  studySessions!: Table<any, number>
+  fixedBills!: EntityTable<FixedBill, 'id'>
+  budgets!: Table<Budget, string>
+  savingsGoals!: EntityTable<SavingsGoal, 'id'>
+  periods!: EntityTable<Period, 'id'>
+  workouts!: EntityTable<Workout, 'id'>
+  bodyEntries!: EntityTable<BodyEntry, 'id'>
+  courses!: EntityTable<Course, 'id'>
+  timetable!: EntityTable<TimetableRow, 'id'>
+  studySessions!: EntityTable<StudySession, 'id'>
   media!: Table<any, number>
   goals!: EntityTable<Goal, 'id'>
   wishes!: EntityTable<Wish, 'id'>

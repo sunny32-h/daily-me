@@ -4,9 +4,10 @@
 
 App cá nhân để theo dõi và chăm sóc bản thân, có bé thỏ **Bông** đi cùng. Chạy trên điện thoại như một app (PWA), không có server, không đăng nhập. **Mọi dữ liệu chỉ nằm trên máy.**
 
-> Trạng thái: **Đợt 2 — Kỷ niệm & Sắp xếp** xong.
+> Trạng thái: **Đợt 3 — Bản thân, Tiền, Học tập** xong.
 > - Đợt 1: onboarding, theme sáng/tối, màn Hôm nay, nhật ký tâm trạng, backup.
 > - Đợt 2: nhật ký ảnh (lưới/lịch/story), lịch ngày/tuần/tháng, việc, thói quen + chuỗi 🔥, nhắc nhở tăng dần, chia nhỏ việc bị dời, Inbox, "Đã làm được".
+> - Đợt 3: sức khoẻ + biểu đồ tuần, bước chân qua Phím tắt, screen time, gym, kinh nguyệt (dự đoán), body diary, sổ tiền (ngân sách, khoản cố định, heo đất, thống kê), học tập (TKB, deadline, GPA, Pomodoro). Bỏ mã PIN theo ý chủ app.
 
 ---
 
@@ -58,7 +59,7 @@ Cài lên iPhone: mở link bằng **Safari** → nút **Chia sẻ** → **Thêm
 - Không có widget màn hình chính.
 - Nhắc nhở chỉ hiện khi đang mở app (iPhone không cho web app gửi thông báo nền ổn định). Mỗi việc/thói quen có giờ: tới giờ nhắc lần 1, sau 30 phút chưa xong thì nhắc lần 2, rồi lần 3 tuỳ độ gắt.
 - Ảnh được thu nhỏ còn tối đa 1600px để đỡ tốn bộ nhớ máy.
-- Bước chân phải qua Phím tắt iPhone (đợt 3); screen time nhập tay.
+- Bước chân phải qua Phím tắt iPhone; screen time nhập tay. Phím tắt "Mở URL" sẽ mở bằng Safari — mà Safari và app trên màn hình chính là 2 kho dữ liệu riêng, nên với app trên màn hình chính hãy dùng cách "Sao chép vào bảng tạm" rồi bấm "Dán số bước" trong app (xem Khác → Sức khoẻ → Kết nối bước chân).
 - Bản đồ cần mạng (đợt 4).
 
 ---

@@ -13,6 +13,16 @@ import JournalEntryPage from './features/journal/JournalEntryPage'
 import SelfCarePage from './features/selfcare/SelfCarePage'
 import Bong from './components/Bong'
 import Reminders from './features/reminders/Reminders'
+import { lazy, Suspense } from 'react'
+import ImportPage from './features/health/ImportPage'
+
+// Các trang có biểu đồ tải riêng để mở app nhanh hơn
+const HealthPage = lazy(() => import('./features/health/HealthPage'))
+const StepsGuide = lazy(() => import('./features/health/StepsGuide'))
+const GymPage = lazy(() => import('./features/gym/GymPage'))
+const PeriodPage = lazy(() => import('./features/period/PeriodPage'))
+const BodyDiaryPage = lazy(() => import('./features/body/BodyDiaryPage'))
+const MoneyPage = lazy(() => import('./features/money/MoneyPage'))
 
 export default function App() {
   const settings = useSettings()
@@ -32,6 +42,13 @@ export default function App() {
       <ToastHost />
       <Reminders />
       <main className="safe-top mx-auto min-h-dvh max-w-[480px] px-4 pb-[calc(96px+env(safe-area-inset-bottom))]">
+        <Suspense
+          fallback={
+            <div className="flex justify-center pt-24">
+              <Bong pose="hello" size={72} className="bob" />
+            </div>
+          }
+        >
         <Routes>
           <Route path="/" element={<TodayPage settings={settings} />} />
           <Route path="/sap-xep" element={<PlanPage />} />
@@ -40,8 +57,16 @@ export default function App() {
           <Route path="/khac" element={<MorePage />} />
           <Route path="/self-care" element={<SelfCarePage />} />
           <Route path="/cai-dat" element={<SettingsPage settings={settings} />} />
+          <Route path="/suc-khoe" element={<HealthPage />} />
+          <Route path="/buoc-chan" element={<StepsGuide />} />
+          <Route path="/import" element={<ImportPage />} />
+          <Route path="/gym" element={<GymPage />} />
+          <Route path="/kinh-nguyet" element={<PeriodPage />} />
+          <Route path="/body-diary" element={<BodyDiaryPage />} />
+          <Route path="/tien" element={<MoneyPage />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
+        </Suspense>
       </main>
       <BottomNav />
     </HashRouter>

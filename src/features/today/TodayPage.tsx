@@ -13,6 +13,9 @@ import AddTaskSheet from '../tasks/AddTaskSheet'
 import TaskList from './TaskList'
 import RandomDateCard from './RandomDateCard'
 import BackupNudge from './BackupNudge'
+import StepsInput from '../health/StepsInput'
+import PeriodTodayCard from '../period/PeriodTodayCard'
+import BillsDueCard from '../money/BillsDueCard'
 import { HabitRow } from '../plan/HabitsTab'
 import { isScheduled, useHabitDone, useHabits, useHabitStreaks } from '../../db/habits'
 import { IconChevron, IconPlus } from '../../components/icons'
@@ -104,6 +107,8 @@ export default function TodayPage({ settings }: { settings: Settings }) {
       )}
 
       <BackupNudge settings={settings} />
+      <PeriodTodayCard />
+      <BillsDueCard />
 
       {/* Hôm nay của chị */}
       <section className="card mt-4 p-4">
@@ -238,7 +243,7 @@ export default function TodayPage({ settings }: { settings: Settings }) {
       <EnergySheet open={sheet === 'energy'} onClose={() => setSheet(null)} />
       <SleepSheet open={sheet === 'sleep'} onClose={() => setSheet(null)} />
       <AddTaskSheet open={sheet === 'task'} onClose={() => setSheet(null)} />
-      <StepsSheet open={sheet === 'steps'} onClose={() => setSheet(null)} date={date} current={log.steps} />
+      <StepsInput open={sheet === 'steps'} onClose={() => setSheet(null)} date={date} current={log.steps} />
       <Sheet open={sheet === 'rest'} onClose={() => setSheet(null)} title="Hôm nay là ngày nghỉ? 🌿">
         <p className="mb-5 text-center text-ink-soft">
           Việc chưa xong hôm nay sẽ không bị tính, và chuỗi 🔥 của {v.p} vẫn giữ nguyên. Nghỉ ngơi cũng là chăm sóc bản thân đó.
@@ -364,50 +369,6 @@ function WaterCups({ water, onSet }: { water: number; onSet: (n: number) => void
         </button>
       ))}
     </div>
-  )
-}
-
-function StepsSheet({
-  open,
-  onClose,
-  date,
-  current,
-}: {
-  open: boolean
-  onClose: () => void
-  date: string
-  current?: number
-}) {
-  const [val, setVal] = useState('')
-  return (
-    <Sheet open={open} onClose={onClose} title="Hôm nay đi được bao nhiêu bước? 👣">
-      <form
-        onSubmit={async (e) => {
-          e.preventDefault()
-          const n = parseInt(val.replace(/\D/g, ''), 10)
-          if (!Number.isFinite(n)) return
-          await updateDay(date, { steps: n })
-          toast(n >= 8000 ? 'Chân dài thiệt đó nha 👣✨' : 'Em ghi lại rồi nè 👣')
-          setVal('')
-          onClose()
-        }}
-      >
-        <input
-          className="field text-center text-2xl font-extrabold"
-          inputMode="numeric"
-          placeholder={current ? current.toLocaleString('vi-VN') : '0'}
-          value={val}
-          onChange={(e) => setVal(e.target.value)}
-          autoFocus
-        />
-        <p className="mt-2 text-center text-sm text-ink-soft">
-          Số bước xem trong app Sức khoẻ. Tự động qua Phím tắt iPhone có ở đợt 3 nha.
-        </p>
-        <button className="btn btn-primary mt-4 w-full" disabled={!val}>
-          Lưu
-        </button>
-      </form>
-    </Sheet>
   )
 }
 
