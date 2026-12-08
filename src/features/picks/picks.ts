@@ -44,9 +44,9 @@ export interface Books {
 
 const weekKey = () => toKey(startOfWeek(new Date(), { weekStartsOn: 1 }))
 const MOVIE_KEY = () => `dm-picks2-movies-${weekKey()}`
-const BOOK_KEY = () => `dm-picks2-books-${weekKey()}`
+const BOOK_KEY = () => `dm-picks3-books-${weekKey()}`
 // dọn bản gợi ý cũ (chưa tra Wikipedia)
-for (const k of Object.keys(localStorage)) if (k.startsWith('dm-picks-')) localStorage.removeItem(k)
+for (const k of Object.keys(localStorage)) if (k.startsWith('dm-picks-') || k.startsWith('dm-picks2-books-')) localStorage.removeItem(k)
 
 /* ---- lưu tạm + báo giao diện ---- */
 const subs = new Set<() => void>()
@@ -90,7 +90,7 @@ async function mediaTaste() {
 async function summarize(items: { name: string; f: Found }[], what: string): Promise<string[]> {
   if (!items.length) return []
   const sys = `Viết tóm tắt nội dung ${what} bằng tiếng Việt, mỗi cái 2 câu ngắn, dễ hiểu, KHÔNG tiết lộ kết thúc.
-CHỈ dùng thông tin trong đoạn trích được đưa (từ Wikipedia/Open Library). Đoạn trích ít thông tin thì viết ngắn đúng những gì có, không thêm thắt.
+CHỈ dùng thông tin trong đoạn trích được đưa (từ Wikipedia/Open Library). Ưu tiên kể nội dung câu chuyện (nhân vật chính, chuyện gì xảy ra, chủ đề) hơn là năm xuất bản hay giải thưởng; đoạn trích có phần tiếng Anh thì dịch ý sang tiếng Việt. Đoạn trích ít thông tin thì viết ngắn đúng những gì có, không thêm thắt.
 Chỉ trả về JSON: {"s":["tóm tắt 1","tóm tắt 2",...]} đúng thứ tự.`
   const text = items.map((x, i) => `[${i}] ${x.name}\n${x.f.extract}`).join('\n\n')
   try {

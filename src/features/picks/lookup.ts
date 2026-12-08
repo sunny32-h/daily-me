@@ -32,7 +32,9 @@ function sameTitle(want: string, got: string) {
 
 async function getJson<T>(url: string): Promise<T | null> {
   try {
-    const r = await fetch(url, { headers: { 'Api-User-Agent': 'DailyMe/1.0 (personal app)' } })
+    // Wikipedia muốn biết app nào gọi; Open Library thì không cho gửi thêm header lạ (lỗi CORS).
+    const wikiHost = url.includes('wikipedia.org')
+    const r = await fetch(url, wikiHost ? { headers: { 'Api-User-Agent': 'DailyMe/1.0 (personal app)' } } : undefined)
     return r.ok ? ((await r.json()) as T) : null
   } catch {
     return null
@@ -74,12 +76,27 @@ const FILM_KINDS = /phim|film|movie|series|television|tv|show|documentary|animat
 /** Sách: thử Wikipedia tiếng Việt → tiếng Anh → Open Library. */
 export async function lookupBook(titleVi: string, original: string | undefined, author: string | undefined): Promise<Found | null> {
   const a = author ?? ''
+  const vi = await wiki('vi', titleVi, a, BOOK_KINDS)
+  if (vi) return withEnglish(vi)
   return (
-    (await wiki('vi', titleVi, a, BOOK_KINDS)) ??
     (original ? await wiki('en', original, a, BOOK_KINDS) : null) ??
     (await wiki('en', titleVi, a, BOOK_KINDS)) ??
     (await openLibrary(original || titleVi, author))
   )
+}
+
+/** Trang tiếng Việt thường chỉ ghi tác giả, năm xuất bản. Lấy thêm phần giới thiệu ở trang tiếng Anh
+ *  (cùng một bài, nối qua liên kết ngôn ngữ của Wikipedia) để tóm tắt có cả nội dung truyện. */
+async function withEnglish(f: Found): Promise<Found> {
+  if (f.source !== 'Wikipedia' || !f.url.includes('vi.wikipedia.org') || f.extract.length > 500) return f
+  const t = decodeURIComponent(f.url.split('/wiki/')[1] ?? '')
+  const d = await getJson<{ query?: { pages?: Record<string, { langlinks?: { '*': string }[] }> } }>(
+    `https://vi.wikipedia.org/w/api.php?action=query&prop=langlinks&lllang=en&titles=${encodeURIComponent(t)}&format=json&origin=*`,
+  )
+  const en = Object.values(d?.query?.pages ?? {})[0]?.langlinks?.[0]?.['*']
+  if (!en) return f
+  const sum = await getJson<{ extract?: string }>(`https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(en.replace(/ /g, '_'))}`)
+  return sum?.extract ? { ...f, extract: `${f.extract}\n(English) ${sum.extract}` } : f
 }
 
 async function openLibrary(title: string, author?: string): Promise<Found | null> {
