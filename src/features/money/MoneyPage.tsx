@@ -12,6 +12,7 @@ import { Bar, BongSays, Confirm, Empty, MoodFace, Sheet, SubPage, Tabs, toast } 
 import { axisStyle, CHART_COLORS } from '../../lib/chart'
 import { useVoice } from '../../lib/useVoice'
 import MoneySheet, { catIcon } from './MoneySheet'
+import BongLive from '../bong/BongLive'
 
 type Tab = 'so' | 'ngan-sach' | 'co-dinh' | 'heo-dat' | 'thong-ke'
 
@@ -36,6 +37,11 @@ export default function MoneyPage() {
 
   return (
     <SubPage title="Tiền 💰">
+      <div className="mb-3">
+        <BongLive page="money" pose="piggy-bank" size={64}>
+          Ghi lại từng khoản nhỏ là em giúp mình giữ heo đất mập ú nha 🐷
+        </BongLive>
+      </div>
       <Tabs<Tab>
         value={tab}
         onChange={(t) => setSp({ tab: t }, { replace: true })}

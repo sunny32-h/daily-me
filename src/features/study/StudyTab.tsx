@@ -8,6 +8,7 @@ import TaskList from '../today/TaskList'
 import AddTaskSheet from '../tasks/AddTaskSheet'
 import Pomodoro, { load as loadPomodoro } from './Pomodoro'
 import { useVoice } from '../../lib/useVoice'
+import BongLive from '../bong/BongLive'
 
 type Sub = 'tkb' | 'deadline' | 'diem' | 'pomodoro'
 
@@ -15,6 +16,9 @@ export default function StudyTab() {
   const [sub, setSub] = useState<Sub>(() => (loadPomodoro().running ? 'pomodoro' : 'tkb'))
   return (
     <div className="grid gap-4">
+      <BongLive page="study" pose="study" size={64}>
+        Học từng chút một, mệt thì nghỉ 5 phút rồi mình học tiếp nha 📚
+      </BongLive>
       <Segmented
         value={sub}
         onChange={setSub}

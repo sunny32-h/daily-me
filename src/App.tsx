@@ -13,7 +13,8 @@ import JournalEntryPage from './features/journal/JournalEntryPage'
 import SelfCarePage from './features/selfcare/SelfCarePage'
 import Bong from './components/Bong'
 import Reminders from './features/reminders/Reminders'
-import { lazy, Suspense } from 'react'
+import { lazy, Suspense, useEffect } from 'react'
+import { startSync } from './sync/sync'
 import ImportPage from './features/health/ImportPage'
 import BadgeWatcher from './features/achievements/BadgeWatcher'
 
@@ -34,6 +35,7 @@ const SummaryPage = lazy(() => import('./features/bong/SummaryPage'))
 export default function App() {
   const settings = useSettings()
   useTheme(settings?.theme)
+  useEffect(() => startSync(), [])
 
   if (!settings)
     return (

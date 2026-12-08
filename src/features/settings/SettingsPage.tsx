@@ -6,6 +6,7 @@ import { Confirm, PageTitle, toast } from '../../components/ui'
 import { IconBack } from '../../components/icons'
 import { nagLine, voiceOf } from '../../lib/bong'
 import AiSettings from '../bong/AiSettings'
+import AccountSection from '../../sync/AccountSection'
 import { BackupError, downloadBlob, exportZip, fmtBytes, importZip, storageUsage, wipeAll } from '../../lib/backup'
 
 export default function SettingsPage({ settings }: { settings: Settings }) {
@@ -80,6 +81,10 @@ export default function SettingsPage({ settings }: { settings: Settings }) {
         <BackupSection settings={settings} />
       </section>
 
+      <Section title="Tài khoản ☁️">
+        <AccountSection />
+      </Section>
+
       <Section title="Bông AI 🐰✨">
         <AiSettings settings={settings} />
       </Section>
@@ -87,10 +92,10 @@ export default function SettingsPage({ settings }: { settings: Settings }) {
       <Section title="Cần biết nè">
         <ul className="grid list-disc gap-1.5 py-3 pl-5 text-[15px] text-ink-soft">
           <li>
-            <b className="text-ink">Dữ liệu chỉ nằm trên máy này.</b> Điện thoại và laptop là 2 kho riêng, không tự đồng
-            bộ. Muốn chuyển máy thì xuất backup rồi nhập ở máy kia.
+            <b className="text-ink">Chưa đăng nhập thì dữ liệu chỉ nằm trên máy này.</b> Đăng nhập ở mục Tài khoản để lưu lên mây
+            và dùng chung nhiều máy.
           </li>
-          <li>Không có server, không đăng nhập. Nhớ backup thường xuyên nha.</li>
+          <li>Dù có lưu lên mây, thỉnh thoảng xuất backup vẫn là thói quen tốt nha.</li>
           <li>Nhắc nhở chỉ hiện khi mở app. Không có widget màn hình chính.</li>
           <li>Bước chân lấy qua Phím tắt iPhone; screen time nhập tay. Bản đồ cần mạng.</li>
         </ul>

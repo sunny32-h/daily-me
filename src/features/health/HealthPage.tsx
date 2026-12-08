@@ -12,6 +12,7 @@ import { SleepSheet } from '../today/CheckInSheets'
 import { useVoice } from '../../lib/useVoice'
 import { axisStyle } from '../../lib/chart'
 import StepsInput from './StepsInput'
+import BongLive from '../bong/BongLive'
 
 const DOW = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN']
 
@@ -45,6 +46,11 @@ export default function HealthPage() {
 
   return (
     <SubPage title="Sức khoẻ 🩺">
+      <div className="mb-3">
+        <BongLive page="health" pose="drink-water" size={64}>
+          Ngủ đủ, uống nước, đi bộ xíu xiu là em vui lắm rồi nè ♡
+        </BongLive>
+      </div>
       <div className="mb-3 flex items-center justify-between">
         <button className="rounded-full px-3 py-1 text-xl" aria-label="Tuần trước" onClick={() => setOffset((o) => o - 1)}>
           ‹

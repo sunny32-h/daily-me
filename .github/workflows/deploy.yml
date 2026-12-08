@@ -28,6 +28,9 @@ jobs:
       - run: npm run build
         env:
           BASE: /${{ github.event.repository.name }}/
+          # Địa chỉ + khoá công khai của Supabase (đặt trong Settings → Secrets của repo, không nằm trong code)
+          VITE_SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          VITE_SUPABASE_KEY: ${{ secrets.SUPABASE_KEY }}
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist

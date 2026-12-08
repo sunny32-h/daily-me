@@ -6,6 +6,7 @@ import { shiftKey, todayKey } from '../../lib/date'
 import { burstHearts, Confirm, Sheet, toast } from '../../components/ui'
 import Bong from '../../components/Bong'
 import { useVoice } from '../../lib/useVoice'
+import BongLive from '../bong/BongLive'
 
 const ICONS = ['💧', '🏃‍♀️', '🧘‍♀️', '📖', '🦷', '💊', '🥗', '😴', '✍️', '🎧', '🧹', '🏋️‍♀️', '🌱', '📵', '🙏', '🎨']
 
@@ -23,6 +24,11 @@ export default function HabitsTab() {
 
   return (
     <div className="grid gap-4">
+      {habits.length > 0 && (
+        <BongLive page="habits" pose="flower" size={64}>
+          Mỗi ngày một chút thôi, thói quen sẽ tự bén rễ nha {v.p} 🌱
+        </BongLive>
+      )}
       {habits.length === 0 ? (
         <div className="card flex flex-col items-center px-6 py-8 text-center">
           <Bong pose="flower" size={96} />

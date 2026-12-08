@@ -10,6 +10,7 @@ App cá nhân để theo dõi và chăm sóc bản thân, có bé thỏ **Bông*
 > - Đợt 3: sức khoẻ + biểu đồ tuần, bước chân qua Phím tắt, screen time, gym, kinh nguyệt (dự đoán), body diary, sổ tiền (ngân sách, khoản cố định, heo đất, thống kê), học tập (TKB, deadline, GPA, Pomodoro). Bỏ mã PIN theo ý chủ app.
 > - Đợt 4: sách/phim, mục tiêu năm, wish jar + bucket list, người quen + nhắc sinh nhật, bản đồ ký ức, thư gửi tương lai, Bông lớn lên theo số ngày dùng, 19 huy hiệu.
 > - Đợt 5: Bông AI (Gemini, key tự dán trong Cài đặt): chat 3 chế độ (Tâm sự / Phân tích / Lên kế hoạch, thêm việc thẳng vào lịch), Bông đọc nhật ký, Bông đoán loại Inbox, Tổng kết tuần/tháng/năm + thư của Bông, tự tìm quy luật trong dữ liệu, Reset tháng.
+> - Thêm: Bông AI tự nói theo dữ liệu ở Hôm nay, Tiền, Sức khoẻ, Kinh nguyệt, Thói quen, Học tập, Gym (1 lần/ngày mỗi trang). Đăng nhập + lưu lên mây bằng Supabase (cách nối: xem [SUPABASE.md](SUPABASE.md)).
 
 ---
 

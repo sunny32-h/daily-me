@@ -4,6 +4,9 @@ import { setSettings, type Pronoun, type ThemeMode } from '../../db/settings'
 import { seedDefaults } from '../../db/db'
 import { applyTheme } from '../../lib/theme'
 import { todayKey } from '../../lib/date'
+import { Sheet, ToastHost } from '../../components/ui'
+import AccountSection from '../../sync/AccountSection'
+import { cloudReady } from '../../sync/supabase'
 
 type Step = 'welcome' | 'name' | 'pronoun' | 'theme'
 
@@ -12,6 +15,7 @@ export default function Onboarding({ onDone }: { onDone: () => void }) {
   const [name, setName] = useState('')
   const [pronoun, setPronoun] = useState<Pronoun>('chị')
   const [theme, setTheme] = useState<ThemeMode>('system')
+  const [login, setLogin] = useState(false)
 
   const P = pronoun.charAt(0).toUpperCase() + pronoun.slice(1)
   const you = name ? `${pronoun} ${name.trim()}` : pronoun
@@ -51,6 +55,16 @@ export default function Onboarding({ onDone }: { onDone: () => void }) {
           <button className="btn btn-primary mt-10 w-full max-w-xs text-lg" onClick={() => setStep('name')}>
             Bắt đầu
           </button>
+          {cloudReady && (
+            <button className="mt-4 text-sm font-bold text-ink-soft underline" onClick={() => setLogin(true)}>
+              Mình có tài khoản rồi, đăng nhập để lấy lại dữ liệu
+            </button>
+          )}
+          <ToastHost />
+          <Sheet open={login} onClose={() => setLogin(false)} title="Đăng nhập ☁️">
+            <AccountSection />
+            <p className="mt-2 text-center text-[13px] text-ink-soft">Đăng nhập xong em tự lấy dữ liệu về, đợi em xíu nha.</p>
+          </Sheet>
         </div>
       )}
 

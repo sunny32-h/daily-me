@@ -5,9 +5,10 @@ import { db, type Period } from '../../db/db'
 import { moodByPhase, PHASES, phaseOf, SYMPTOMS, type CycleStats } from '../../db/period'
 import { monthTitle, prettyDate, shiftKey, toKey, todayKey, WEEK_OPTS, fromKey } from '../../lib/date'
 import { moodInfo } from '../../lib/mood'
-import { BongSays, Confirm, MoodFace, Sheet, SubPage, toast } from '../../components/ui'
+import { Confirm, MoodFace, Sheet, SubPage, toast } from '../../components/ui'
 import { useVoice } from '../../lib/useVoice'
 import { usePeriodStats } from './PeriodTodayCard'
+import BongLive from '../bong/BongLive'
 
 const dm = (k: string) => format(fromKey(k), 'd/M')
 
@@ -35,9 +36,9 @@ export default function PeriodPage() {
 
   return (
     <SubPage title="Kinh nguyệt 🌸">
-      <BongSays pose={st.current ? 'sad-hug' : 'flower'} size={76}>
+      <BongLive page="period" pose={st.current ? 'sad-hug' : 'flower'} size={76}>
         {line}
-      </BongSays>
+      </BongLive>
 
       <div className="mt-4 grid grid-cols-2 gap-3">
         {st.current && !st.current.endDate ? (

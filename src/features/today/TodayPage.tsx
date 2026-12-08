@@ -7,7 +7,7 @@ import { db } from '../../db/db'
 import { bongLine, daySeed, greeting, voiceOf } from '../../lib/bong'
 import { fmtDuration, lastYearKey, prettyDate, sleepMinutes, todayKey } from '../../lib/date'
 import { ENERGY_LABELS, moodInfo } from '../../lib/mood'
-import { BongSays, MoodFace, Sheet, toast } from '../../components/ui'
+import { MoodFace, Sheet, toast } from '../../components/ui'
 import { EnergySheet, MoodSheet, SleepSheet } from './CheckInSheets'
 import AddTaskSheet from '../tasks/AddTaskSheet'
 import TaskList from './TaskList'
@@ -23,6 +23,7 @@ import { countDaysUsed, stageOf } from '../achievements/stats'
 import { HabitRow } from '../plan/HabitsTab'
 import { isScheduled, useHabitDone, useHabits, useHabitStreaks } from '../../db/habits'
 import { IconChevron, IconPlus } from '../../components/icons'
+import BongLive from '../bong/BongLive'
 
 type SheetId = null | 'mood' | 'energy' | 'sleep' | 'task' | 'steps' | 'rest'
 
@@ -93,7 +94,7 @@ export default function TodayPage({ settings }: { settings: Settings }) {
         </span>
       </div>
       <h1 className="mb-3 text-[26px] leading-tight font-extrabold">{greeting(v, now)}</h1>
-      <BongSays pose={line.pose}>{line.text}</BongSays>
+      <BongLive page="today" pose={line.pose}>{line.text}</BongLive>
 
       {/* Hỏi chế độ nhẹ nhàng */}
       {needSoftAsk && (

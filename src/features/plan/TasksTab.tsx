@@ -5,8 +5,9 @@ import { db, type Task } from '../../db/db'
 import { prettyDate, shiftKey, toKey, todayKey, WEEK_OPTS } from '../../lib/date'
 import TaskList from '../today/TaskList'
 import AddTaskSheet, { TASK_LABELS } from '../tasks/AddTaskSheet'
-import { BongSays, toast } from '../../components/ui'
+import { toast } from '../../components/ui'
 import { useVoice } from '../../lib/useVoice'
+import BongLive from '../bong/BongLive'
 
 export default function TasksTab() {
   const [view, setView] = useState<'list' | 'done'>('list')
@@ -178,7 +179,7 @@ function DoneHistory() {
           ›
         </button>
       </div>
-      <BongSays pose={n > 0 ? 'crown' : 'hello'} size={72}>
+      <BongLive page="week" pose={n > 0 ? 'crown' : 'hello'} size={72}>
         {n > 0 ? (
           <>
             {label} {v.p} đã xong <b>{data?.total}</b> việc và giữ <b>{data?.habits}</b> lần thói quen. Giỏi quá trời luôn ✨
@@ -186,7 +187,7 @@ function DoneHistory() {
         ) : (
           <>Chưa có gì ở đây hết. Một việc nhỏ xíu thôi cũng đáng được ghi lại nha {v.p} ♡</>
         )}
-      </BongSays>
+      </BongLive>
       {data?.days.map(([d, items]) => (
         <section key={d} className="card p-4">
           <h3 className="mb-1 text-sm font-extrabold text-ink-soft">{prettyDate(d)}</h3>

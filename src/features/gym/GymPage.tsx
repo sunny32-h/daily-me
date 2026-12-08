@@ -6,6 +6,7 @@ import { prettyDate, todayKey } from '../../lib/date'
 import { Confirm, Empty, Segmented, Sheet, SubPage, toast } from '../../components/ui'
 import { axisStyle } from '../../lib/chart'
 import { useVoice } from '../../lib/useVoice'
+import BongLive from '../bong/BongLive'
 
 const blank = (): Exercise => ({ name: '', sets: 3, reps: 10, weight: undefined })
 
@@ -16,6 +17,11 @@ export default function GymPage() {
   const v = useVoice()
   return (
     <SubPage title="Gym 🏋️">
+      <div className="mb-3">
+        <BongLive page="gym" pose="gym" size={64}>
+          Tập vừa sức thôi, nghỉ ngơi cũng là một phần của tiến bộ nha {v.p} 💪
+        </BongLive>
+      </div>
       <Segmented
         value={tab}
         onChange={setTab}

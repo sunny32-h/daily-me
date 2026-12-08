@@ -261,6 +261,15 @@ export interface MonthlyReset {
   savedAt: number
 }
 
+let lastId = 0
+/** Mã số duy nhất: mili-giây × 1000 + số ngẫu nhiên (vẫn nằm trong giới hạn số nguyên an toàn của JS). */
+export function newId(): number {
+  let id = Date.now() * 1000 + Math.floor(Math.random() * 1000)
+  if (id <= lastId) id = lastId + 1
+  lastId = id
+  return id
+}
+
 export class DailyMeDB extends Dexie {
   settings!: Table<SettingRow, string>
   dayLogs!: Table<DayLog, string>
@@ -325,6 +334,16 @@ export class DailyMeDB extends Dexie {
     })
     // v2 (đợt 4): ghim tay trên bản đồ ký ức
     this.version(2).stores({ places: '++id, date' })
+
+    // Mã số mới dạng "thời gian + ngẫu nhiên" thay vì 1, 2, 3… để nhiều máy cùng đồng bộ không bị trùng
+    for (const t of this.tables)
+      if (t.schema.primKey.auto)
+        t.hook('creating', (pk, obj: { id?: number }) => {
+          if (pk === undefined && obj.id === undefined) {
+            obj.id = newId()
+            return obj.id
+          }
+        })
   }
 }
 

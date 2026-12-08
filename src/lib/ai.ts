@@ -40,6 +40,11 @@ export function useHasKey(): boolean {
   )
 }
 
+/** Vừa bị Google báo hết lượt → tạm không tự gọi AI trong 15 phút. */
+export function inCooldown() {
+  return Number(localStorage.getItem('dm-ai-cooldown') ?? 0) > Date.now()
+}
+
 export class AiError extends Error {}
 
 function friendly(status: number, body: string): string {
@@ -63,6 +68,7 @@ async function request(path: string, init?: RequestInit) {
   } catch {
     throw new AiError('Không kết nối được tới Google. Kiểm tra mạng giúp em nha 📶')
   }
+  if (res.status === 429) localStorage.setItem('dm-ai-cooldown', String(Date.now() + 15 * 60_000))
   if (!res.ok) throw Object.assign(new AiError(friendly(res.status, await res.text().catch(() => ''))), { status: res.status })
   return res.json()
 }
