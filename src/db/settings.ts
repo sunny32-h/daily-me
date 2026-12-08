@@ -1,0 +1,58 @@
+import { useLiveQuery } from 'dexie-react-hooks'
+import { db } from './db'
+
+export type Pronoun = 'chị' | 'anh' | 'bạn'
+export type ThemeMode = 'light' | 'dark' | 'system'
+export type NagLevel = 'hien' | 'vua' | 'lay'
+
+export interface Settings {
+  onboarded: boolean
+  name: string
+  pronoun: Pronoun
+  theme: ThemeMode
+  nagLevel: NagLevel
+  pinHash: string | null
+  pinSalt: string | null
+  lockAfterMin: number
+  firstUseDate: string | null
+  lastBackupAt: number | null
+  backupNudgeDismissedAt: number | null
+  moodTags: string[]
+}
+
+export const DEFAULT_MOOD_TAGS = ['Học tập', 'Công việc', 'Tình cảm', 'Sức khoẻ', 'Tiền bạc']
+
+export const DEFAULT_SETTINGS: Settings = {
+  onboarded: false,
+  name: '',
+  pronoun: 'chị',
+  theme: 'system',
+  nagLevel: 'vua',
+  pinHash: null,
+  pinSalt: null,
+  lockAfterMin: 1,
+  firstUseDate: null,
+  lastBackupAt: null,
+  backupNudgeDismissedAt: null,
+  moodTags: DEFAULT_MOOD_TAGS,
+}
+
+export async function loadSettings(): Promise<Settings> {
+  const rows = await db.settings.toArray()
+  const s: Record<string, unknown> = { ...DEFAULT_SETTINGS }
+  for (const r of rows) s[r.key] = r.value
+  return s as unknown as Settings
+}
+
+/** Trả về undefined khi đang tải lần đầu. */
+export function useSettings(): Settings | undefined {
+  return useLiveQuery(loadSettings, [])
+}
+
+export async function setSetting<K extends keyof Settings>(key: K, value: Settings[K]) {
+  await db.settings.put({ key, value })
+}
+
+export async function setSettings(patch: Partial<Settings>) {
+  await db.settings.bulkPut(Object.entries(patch).map(([key, value]) => ({ key, value })))
+}

@@ -1,0 +1,85 @@
+import { Link } from 'react-router-dom'
+import { PageTitle, toast } from '../../components/ui'
+import Bong from '../../components/Bong'
+import { useVoice } from '../../lib/useVoice'
+
+interface Tile {
+  icon: string
+  label: string
+  to?: string
+  batch?: number
+}
+
+const groups: { title: string; tiles: Tile[] }[] = [
+  {
+    title: 'Bản thân',
+    tiles: [
+      { icon: '🩺', label: 'Sức khoẻ', batch: 3 },
+      { icon: '🏋️', label: 'Gym', batch: 3 },
+      { icon: '🌸', label: 'Kinh nguyệt', batch: 3 },
+      { icon: '👗', label: 'Body diary', batch: 3 },
+      { icon: '🛁', label: 'Self-care', to: '/self-care' },
+    ],
+  },
+  {
+    title: 'Cuộc sống',
+    tiles: [
+      { icon: '💰', label: 'Tiền', batch: 3 },
+      { icon: '📚', label: 'Sách/Phim', batch: 4 },
+      { icon: '🫙', label: 'Mục tiêu & Wish jar', batch: 4 },
+      { icon: '🎂', label: 'Người quen', batch: 4 },
+    ],
+  },
+  {
+    title: 'Bạn nhỏ',
+    tiles: [
+      { icon: '💬', label: 'Nói chuyện với Bông', batch: 5 },
+      { icon: '🏅', label: 'Thành tích', batch: 4 },
+      { icon: '🎞️', label: 'Tổng kết tháng', batch: 5 },
+    ],
+  },
+]
+
+export default function MorePage() {
+  const v = useVoice()
+  return (
+    <div className="pop-in">
+      <PageTitle right={<Bong pose="flower" size={56} />}>Khác</PageTitle>
+      {groups.map((g) => (
+        <section key={g.title} className="mb-5">
+          <h2 className="mb-2 px-1 text-sm font-extrabold tracking-wide text-ink-soft uppercase">{g.title}</h2>
+          <div className="grid grid-cols-3 gap-3">
+            {g.tiles.map((t) => {
+              const inner = (
+                <>
+                  <span className="text-3xl">{t.icon}</span>
+                  <span className="text-center text-[13px] leading-tight font-extrabold">{t.label}</span>
+                  {t.batch && <span className="text-[11px] text-ink-soft">đợt {t.batch}</span>}
+                </>
+              )
+              const cls = 'card bounce flex min-h-[104px] flex-col items-center justify-center gap-1.5 px-2 py-3'
+              return t.to ? (
+                <Link key={t.label} to={t.to} className={cls}>
+                  {inner}
+                </Link>
+              ) : (
+                <button
+                  key={t.label}
+                  className={`${cls} opacity-75`}
+                  onClick={() => toast(`${t.label} có ở đợt ${t.batch} nha ${v.p} ✨`)}
+                >
+                  {inner}
+                </button>
+              )
+            })}
+          </div>
+        </section>
+      ))}
+      <Link to="/cai-dat" className="card bounce flex items-center gap-3 p-4">
+        <span className="text-3xl">⚙️</span>
+        <span className="flex-1 font-extrabold">Cài đặt</span>
+        <span className="text-ink-soft">›</span>
+      </Link>
+    </div>
+  )
+}

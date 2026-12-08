@@ -1,0 +1,55 @@
+import { useState } from 'react'
+import { Sheet, toast } from '../../components/ui'
+import { MoodSheet } from '../today/CheckInSheets'
+import AddTaskSheet from '../tasks/AddTaskSheet'
+import { addWater } from '../../db/days'
+import { todayKey } from '../../lib/date'
+import { useVoice } from '../../lib/useVoice'
+
+type Sub = null | 'mood' | 'task'
+
+export default function QuickAddSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const [sub, setSub] = useState<Sub>(null)
+  const v = useVoice()
+
+  const actions: { icon: string; label: string; bg: string; run: () => void }[] = [
+    { icon: '📸', label: 'Chụp ảnh', bg: 'bg-pink-soft', run: () => toast(`Nhật ký ảnh có ở đợt 2 nha ${v.p} 📸`) },
+    { icon: '🌈', label: 'Ghi mood', bg: 'bg-lilac-soft', run: () => setSub('mood') },
+    { icon: '💰', label: 'Ghi tiền', bg: 'bg-warn-soft', run: () => toast(`Sổ tiền có ở đợt 3 nha ${v.p} 💰`) },
+    { icon: '✅', label: 'Thêm việc', bg: 'bg-ok-soft', run: () => setSub('task') },
+    { icon: '📥', label: 'Quăng vào Inbox', bg: 'bg-lilac-soft', run: () => toast(`Inbox có ở đợt 2 nha ${v.p} 📥`) },
+    {
+      icon: '💧',
+      label: '+1 ly nước',
+      bg: 'bg-pink-soft',
+      run: async () => {
+        const w = await addWater(todayKey())
+        toast(w >= 8 ? `Đủ ${w}/8 ly rồi! ${v.P} giỏi quá 💧✨` : `Ực ực! ${w}/8 ly rồi nè 💧`)
+      },
+    },
+  ]
+
+  return (
+    <>
+      <Sheet open={open} onClose={onClose} title="Thêm nhanh ✨">
+        <div className="grid grid-cols-3 gap-3">
+          {actions.map((a) => (
+            <button
+              key={a.label}
+              className={`bounce flex flex-col items-center gap-2 rounded-3xl px-2 py-4 ${a.bg}`}
+              onClick={() => {
+                onClose()
+                a.run()
+              }}
+            >
+              <span className="text-3xl">{a.icon}</span>
+              <span className="text-center text-sm leading-tight font-extrabold">{a.label}</span>
+            </button>
+          ))}
+        </div>
+      </Sheet>
+      <MoodSheet open={sub === 'mood'} onClose={() => setSub(null)} />
+      <AddTaskSheet open={sub === 'task'} onClose={() => setSub(null)} />
+    </>
+  )
+}
