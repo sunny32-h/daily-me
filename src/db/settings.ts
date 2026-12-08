@@ -20,6 +20,30 @@ export interface Settings {
   moneyCategories: string[]
   /** Sinh nhật của chủ app 'MM-DD' (dùng cho thư gửi tương lai) */
   birthday: string | null
+  /** Bông AI được xem những loại dữ liệu nào (kinh nguyệt & ảnh mặc định tắt) */
+  aiShare: AiShare
+}
+
+export interface AiShare {
+  mood: boolean
+  journal: boolean
+  health: boolean
+  tasks: boolean
+  money: boolean
+  study: boolean
+  period: boolean
+  photos: boolean
+}
+
+export const DEFAULT_AI_SHARE: AiShare = {
+  mood: true,
+  journal: true,
+  health: true,
+  tasks: true,
+  money: true,
+  study: true,
+  period: false,
+  photos: false,
 }
 
 export const DEFAULT_MOOD_TAGS = ['Học tập', 'Công việc', 'Tình cảm', 'Sức khoẻ', 'Tiền bạc']
@@ -37,12 +61,14 @@ export const DEFAULT_SETTINGS: Settings = {
   screenGoalMin: null,
   moneyCategories: ['Ăn uống', 'Cafe', 'Đi lại', 'Mua sắm', 'Học tập', 'Giải trí', 'Khác'],
   birthday: null,
+  aiShare: DEFAULT_AI_SHARE,
 }
 
 export async function loadSettings(): Promise<Settings> {
   const rows = await db.settings.toArray()
   const s: Record<string, unknown> = { ...DEFAULT_SETTINGS }
   for (const r of rows) s[r.key] = r.value
+  s.aiShare = { ...DEFAULT_AI_SHARE, ...(s.aiShare as object) }
   return s as unknown as Settings
 }
 

@@ -28,6 +28,8 @@ const MediaPage = lazy(() => import('./features/media/MediaPage'))
 const GoalsPage = lazy(() => import('./features/goals/GoalsPage'))
 const PeoplePage = lazy(() => import('./features/people/PeoplePage'))
 const AchievementsPage = lazy(() => import('./features/achievements/AchievementsPage'))
+const ChatPage = lazy(() => import('./features/bong/ChatPage'))
+const SummaryPage = lazy(() => import('./features/bong/SummaryPage'))
 
 export default function App() {
   const settings = useSettings()
@@ -74,6 +76,8 @@ export default function App() {
           <Route path="/muc-tieu" element={<GoalsPage />} />
           <Route path="/nguoi-quen" element={<PeoplePage />} />
           <Route path="/thanh-tich" element={<AchievementsPage />} />
+          <Route path="/bong" element={<ChatPage />} />
+          <Route path="/tong-ket" element={<SummaryPage />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
         </Suspense>

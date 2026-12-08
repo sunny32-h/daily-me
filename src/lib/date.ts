@@ -46,5 +46,6 @@ export function sleepMinutes(start?: string, end?: string): number | null {
 export function fmtDuration(min: number): string {
   const h = Math.floor(min / 60)
   const m = min % 60
+  if (!h) return `${m} phút`
   return m ? `${h} tiếng ${m} phút` : `${h} tiếng`
 }

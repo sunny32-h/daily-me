@@ -33,9 +33,9 @@ const groups: { title: string; tiles: Tile[] }[] = [
   {
     title: 'Bạn nhỏ',
     tiles: [
-      { icon: '💬', label: 'Nói chuyện với Bông', batch: 5 },
+      { icon: '💬', label: 'Nói chuyện với Bông', to: '/bong' },
       { icon: '🏅', label: 'Thành tích', to: '/thanh-tich' },
-      { icon: '🎞️', label: 'Tổng kết tháng', batch: 5 },
+      { icon: '🎞️', label: 'Tổng kết', to: '/tong-ket' },
     ],
   },
 ]

@@ -5,6 +5,7 @@ import { setSetting, type NagLevel, type Pronoun, type Settings, type ThemeMode 
 import { Confirm, PageTitle, toast } from '../../components/ui'
 import { IconBack } from '../../components/icons'
 import { nagLine, voiceOf } from '../../lib/bong'
+import AiSettings from '../bong/AiSettings'
 import { BackupError, downloadBlob, exportZip, fmtBytes, importZip, storageUsage, wipeAll } from '../../lib/backup'
 
 export default function SettingsPage({ settings }: { settings: Settings }) {
@@ -79,10 +80,8 @@ export default function SettingsPage({ settings }: { settings: Settings }) {
         <BackupSection settings={settings} />
       </section>
 
-      <Section title="Sắp có">
-        <p className="py-3 text-[15px] text-ink-soft">
-          🔑 Gemini API key &amp; quyền riêng tư cho AI (đợt 5) · 👣 Kết nối bước chân qua Phím tắt (đợt 3)
-        </p>
+      <Section title="Bông AI 🐰✨">
+        <AiSettings settings={settings} />
       </Section>
 
       <Section title="Cần biết nè">

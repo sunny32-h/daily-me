@@ -6,6 +6,7 @@ import Bong from '../../components/Bong'
 import AddTaskSheet from '../tasks/AddTaskSheet'
 import { todayKey } from '../../lib/date'
 import { useVoice } from '../../lib/useVoice'
+import { InboxSortButton } from '../bong/AiBits'
 
 export async function addInbox(text: string) {
   const lines = text
@@ -90,14 +91,29 @@ export default function InboxTab() {
             Chờ phân loại <span className="text-sm font-bold text-ink-soft">· {open.length}</span>
           </h3>
           <p className="mb-2 text-sm text-ink-soft">Bấm vào từng dòng để chọn nó là gì nha.</p>
+          <InboxSortButton items={open} />
           <ul className="divide-y divide-line">
             {open.map((i) => (
               <li key={i.id}>
-                <button className="flex w-full items-center gap-3 py-3 text-left" onClick={() => setSorting(i)}>
-                  <span className="text-xl">📝</span>
-                  <span className="min-w-0 flex-1 text-[15px] font-semibold">{i.text}</span>
-                  <span className="shrink-0 rounded-full bg-lilac-soft px-3 py-1 text-xs font-extrabold">Phân loại</span>
-                </button>
+                <div className="flex w-full items-center gap-2 py-3">
+                  <button className="flex min-w-0 flex-1 items-center gap-3 text-left" onClick={() => setSorting(i)}>
+                    <span className="text-xl">📝</span>
+                    <span className="min-w-0 flex-1 text-[15px] font-semibold">{i.text}</span>
+                  </button>
+                  {i.suggestedType ? (
+                    <button
+                      className="bounce shrink-0 rounded-full bg-pink-soft px-3 py-1 text-xs font-extrabold"
+                      title="Bông đoán vậy, bấm để đồng ý"
+                      onClick={() => choose(i, i.suggestedType!)}
+                    >
+                      {typeInfo(i.suggestedType)?.icon} {typeInfo(i.suggestedType)?.label}?
+                    </button>
+                  ) : (
+                    <button className="shrink-0 rounded-full bg-lilac-soft px-3 py-1 text-xs font-extrabold" onClick={() => setSorting(i)}>
+                      Phân loại
+                    </button>
+                  )}
+                </div>
               </li>
             ))}
           </ul>
@@ -139,7 +155,7 @@ export default function InboxTab() {
             <p className="rounded-2xl bg-lilac-soft px-4 py-3 text-center font-semibold">“{sorting.text}”</p>
             <div className="grid grid-cols-3 gap-2">
               {TYPES.map((t) => (
-                <button key={t.id} className="bounce flex flex-col items-center gap-1 rounded-2xl bg-pink-soft px-2 py-3" onClick={() => choose(sorting, t.id)}>
+                <button key={t.id} className={`bounce flex flex-col items-center gap-1 rounded-2xl px-2 py-3 ${sorting.suggestedType === t.id ? 'bg-pink text-[var(--on-pink)]' : 'bg-pink-soft'}`} onClick={() => choose(sorting, t.id)}>
                   <span className="text-2xl">{t.icon}</span>
                   <span className="text-center text-xs leading-tight font-extrabold">{t.label}</span>
                 </button>

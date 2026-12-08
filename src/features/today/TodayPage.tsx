@@ -18,6 +18,7 @@ import PeriodTodayCard from '../period/PeriodTodayCard'
 import BillsDueCard from '../money/BillsDueCard'
 import { LetterTodayCard } from '../letters/LettersTab'
 import { PeopleTodayCard } from '../people/PeoplePage'
+import { SummaryTodayCard } from '../bong/SummaryTodayCard'
 import { countDaysUsed, stageOf } from '../achievements/stats'
 import { HabitRow } from '../plan/HabitsTab'
 import { isScheduled, useHabitDone, useHabits, useHabitStreaks } from '../../db/habits'
@@ -121,6 +122,7 @@ export default function TodayPage({ settings }: { settings: Settings }) {
       <BackupNudge settings={settings} />
       <LetterTodayCard />
       <PeopleTodayCard />
+      <SummaryTodayCard />
       <PeriodTodayCard />
       <BillsDueCard />
 

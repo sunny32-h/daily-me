@@ -4,11 +4,12 @@
 
 App cá nhân để theo dõi và chăm sóc bản thân, có bé thỏ **Bông** đi cùng. Chạy trên điện thoại như một app (PWA), không có server, không đăng nhập. **Mọi dữ liệu chỉ nằm trên máy.**
 
-> Trạng thái: **Đợt 4 — Cuộc sống & niềm vui** xong.
+> Trạng thái: **Đợt 5 — Bông AI** xong (cả 5 đợt đã xong).
 > - Đợt 1: onboarding, theme sáng/tối, màn Hôm nay, nhật ký tâm trạng, backup.
 > - Đợt 2: nhật ký ảnh (lưới/lịch/story), lịch ngày/tuần/tháng, việc, thói quen + chuỗi 🔥, nhắc nhở tăng dần, chia nhỏ việc bị dời, Inbox, "Đã làm được".
 > - Đợt 3: sức khoẻ + biểu đồ tuần, bước chân qua Phím tắt, screen time, gym, kinh nguyệt (dự đoán), body diary, sổ tiền (ngân sách, khoản cố định, heo đất, thống kê), học tập (TKB, deadline, GPA, Pomodoro). Bỏ mã PIN theo ý chủ app.
 > - Đợt 4: sách/phim, mục tiêu năm, wish jar + bucket list, người quen + nhắc sinh nhật, bản đồ ký ức, thư gửi tương lai, Bông lớn lên theo số ngày dùng, 19 huy hiệu.
+> - Đợt 5: Bông AI (Gemini, key tự dán trong Cài đặt): chat 3 chế độ (Tâm sự / Phân tích / Lên kế hoạch, thêm việc thẳng vào lịch), Bông đọc nhật ký, Bông đoán loại Inbox, Tổng kết tuần/tháng/năm + thư của Bông, tự tìm quy luật trong dữ liệu, Reset tháng.
 
 ---
 
@@ -62,6 +63,7 @@ Cài lên iPhone: mở link bằng **Safari** → nút **Chia sẻ** → **Thêm
 - Ảnh được thu nhỏ còn tối đa 1600px để đỡ tốn bộ nhớ máy.
 - Bước chân phải qua Phím tắt iPhone; screen time nhập tay. Phím tắt "Mở URL" sẽ mở bằng Safari — mà Safari và app trên màn hình chính là 2 kho dữ liệu riêng, nên với app trên màn hình chính hãy dùng cách "Sao chép vào bảng tạm" rồi bấm "Dán số bước" trong app (xem Khác → Sức khoẻ → Kết nối bước chân).
 - Bản đồ cần mạng để tải nền bản đồ (OpenStreetMap). Ảnh và ghim vẫn lưu trong máy.
+- Bông AI cần mạng và một Gemini API key (lấy miễn phí ở Google AI Studio), dán trong **Cài đặt → Bông AI**. Key chỉ lưu trên máy đó, không vào code, không vào file backup — đổi máy thì dán lại. Chỉ khi mình hỏi Bông, dữ liệu được bật mới gửi tới Google; kinh nguyệt và ảnh mặc định tắt. Key miễn phí có giới hạn số lần hỏi mỗi ngày.
 
 ---
 

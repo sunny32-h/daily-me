@@ -24,6 +24,8 @@ export interface DayLog {
   journal?: string
   happyThings?: string[]
   randomDate?: string
+  /** Lời nhận xét của Bông AI về nhật ký ngày này */
+  bongComment?: string
   updatedAt?: number
 }
 
@@ -241,6 +243,24 @@ export interface TextItem {
   text: string
 }
 
+export type ChatMode = 'tam-su' | 'loi-khuyen' | 'ke-hoach'
+
+export interface AiChat {
+  id?: number
+  mode: ChatMode
+  role: 'user' | 'bong'
+  text: string
+  createdAt: number
+}
+
+export interface MonthlyReset {
+  month: string // 'YYYY-MM'
+  best?: string
+  letGo?: string
+  next?: string
+  savedAt: number
+}
+
 export class DailyMeDB extends Dexie {
   settings!: Table<SettingRow, string>
   dayLogs!: Table<DayLog, string>
@@ -269,8 +289,8 @@ export class DailyMeDB extends Dexie {
   letters!: EntityTable<Letter, 'id'>
   badges!: Table<BadgeRow, string>
   places!: EntityTable<Place, 'id'>
-  monthlyResets!: Table<any, string>
-  aiChats!: Table<any, number>
+  monthlyResets!: Table<MonthlyReset, string>
+  aiChats!: EntityTable<AiChat, 'id'>
 
   constructor() {
     super('daily-me')

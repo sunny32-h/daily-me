@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { db } from '../../db/db'
-import { updateDay } from '../../db/days'
+import { updateDay, useDayLog } from '../../db/days'
+import { JournalComment } from '../bong/AiBits'
 import type { Settings } from '../../db/settings'
 import { prettyDate, shiftKey, todayKey } from '../../lib/date'
 import { voiceOf } from '../../lib/bong'
@@ -24,6 +25,7 @@ export default function JournalEntryPage({ settings }: { settings: Settings }) {
   const [saved, setSaved] = useState(true)
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
   const today = todayKey()
+  const live = useDayLog(date)
   const valid = /^\d{4}-\d{2}-\d{2}$/.test(date) && date <= today
 
   useEffect(() => {
@@ -117,6 +119,8 @@ export default function JournalEntryPage({ settings }: { settings: Settings }) {
               onChange={(e) => touch(setJournal)(e.target.value)}
             />
           </section>
+
+          <JournalComment date={date} mood={mood} journal={journal} happy={happy} comment={live?.bongComment} />
 
           <section className="card mt-4 p-4">
             <h2 className="mb-2 font-extrabold">3 điều vui hôm nay ✨</h2>
