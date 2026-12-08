@@ -106,6 +106,7 @@ ${await chatContext(s)}`
       } catch {
         picks = []
       }
+      picks = picks.map((p) => ({ ...p, title: p.title.replace(/\s*\[[^\]]*\]\s*$/, '') }))
       const auto = !picks.length
       if (auto)
         picks = top
