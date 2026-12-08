@@ -1,11 +1,9 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { format } from 'date-fns'
-import { setSetting, setSettings, type NagLevel, type Pronoun, type Settings, type ThemeMode } from '../../db/settings'
-import { Confirm, PageTitle, Sheet, toast } from '../../components/ui'
+import { setSetting, type NagLevel, type Pronoun, type Settings, type ThemeMode } from '../../db/settings'
+import { Confirm, PageTitle, toast } from '../../components/ui'
 import { IconBack } from '../../components/icons'
-import PinPad from '../lock/PinPad'
-import { checkPin, makePin } from '../../lib/pin'
 import { nagLine, voiceOf } from '../../lib/bong'
 import { BackupError, downloadBlob, exportZip, fmtBytes, importZip, storageUsage, wipeAll } from '../../lib/backup'
 
@@ -76,7 +74,6 @@ export default function SettingsPage({ settings }: { settings: Settings }) {
         </div>
       </Section>
 
-      <SecuritySection settings={settings} />
 
       <section ref={backupRef} className="scroll-mt-4">
         <BackupSection settings={settings} />
@@ -104,102 +101,6 @@ export default function SettingsPage({ settings }: { settings: Settings }) {
 
       <p className="mt-6 text-center font-hand text-lg text-ink-soft">Daily Me · little steps, big changes ♡</p>
     </div>
-  )
-}
-
-/* ---------------- Bảo mật ---------------- */
-function SecuritySection({ settings }: { settings: Settings }) {
-  const [mode, setMode] = useState<null | 'verify' | 'new' | 'confirm'>(null)
-  const [intent, setIntent] = useState<'change' | 'remove'>('change')
-  const [first, setFirst] = useState('')
-  const [err, setErr] = useState(0)
-  const has = !!settings.pinHash
-
-  const close = () => {
-    setMode(null)
-    setErr(0)
-  }
-
-  return (
-    <Section title="Khoá app">
-      <Row label="Mã PIN">
-        {has ? (
-          <div className="flex gap-2">
-            <button
-              className="chip"
-              onClick={() => {
-                setIntent('change')
-                setMode('verify')
-              }}
-            >
-              Đổi mã
-            </button>
-            <button
-              className="chip"
-              onClick={() => {
-                setIntent('remove')
-                setMode('verify')
-              }}
-            >
-              Tắt
-            </button>
-          </div>
-        ) : (
-          <button className="chip" aria-pressed onClick={() => setMode('new')}>
-            Tạo mã PIN
-          </button>
-        )}
-      </Row>
-      {has && (
-        <Row label="Khoá lại khi rời app">
-          <select
-            className="field !w-auto !py-2 font-bold"
-            value={settings.lockAfterMin}
-            onChange={(e) => setSetting('lockAfterMin', Number(e.target.value))}
-          >
-            <option value={0}>Ngay lập tức</option>
-            <option value={1}>Sau 1 phút</option>
-            <option value={5}>Sau 5 phút</option>
-            <option value={15}>Sau 15 phút</option>
-          </select>
-        </Row>
-      )}
-      <p className="pb-3 text-sm text-ink-soft">Mở khoá bằng Face ID sẽ được thêm sau nha.</p>
-
-      <Sheet
-        open={!!mode}
-        onClose={close}
-        title={mode === 'verify' ? 'Nhập mã PIN hiện tại' : mode === 'new' ? 'Nhập mã PIN mới' : 'Nhập lại mã mới'}
-      >
-        <div className="pb-2">
-          <PinPad
-            key={mode}
-            error={err}
-            onComplete={async (pin) => {
-              if (mode === 'verify') {
-                if (!(await checkPin(pin, settings.pinHash!, settings.pinSalt!))) return setErr((e) => e + 1)
-                setErr(0)
-                if (intent === 'remove') {
-                  await setSettings({ pinHash: null, pinSalt: null })
-                  toast('Đã tắt mã PIN')
-                  return close()
-                }
-                return setMode('new')
-              }
-              if (mode === 'new') {
-                setFirst(pin)
-                setErr(0)
-                return setMode('confirm')
-              }
-              if (pin !== first) return setErr((e) => e + 1)
-              await setSettings(await makePin(pin))
-              toast('Lưu mã PIN mới rồi nè 🔒')
-              close()
-            }}
-          />
-        </div>
-      </Sheet>
-    </Section>
   )
 }
 

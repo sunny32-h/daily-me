@@ -1,9 +1,7 @@
-import { useEffect, useRef, useState } from 'react'
 import { HashRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { useSettings } from './db/settings'
 import { useTheme } from './lib/theme'
 import Onboarding from './features/onboarding/Onboarding'
-import LockScreen from './features/lock/LockScreen'
 import BottomNav from './components/BottomNav'
 import { ToastHost } from './components/ui'
 import TodayPage from './features/today/TodayPage'
@@ -20,21 +18,6 @@ export default function App() {
   const settings = useSettings()
   useTheme(settings?.theme)
 
-  // Khoá: mở app lần đầu thì khoá; rời app quá X phút thì khoá lại.
-  const [unlocked, setUnlocked] = useState(false)
-  const hiddenAt = useRef<number | null>(null)
-  const hasPin = !!settings?.pinHash
-  const lockAfter = settings?.lockAfterMin ?? 1
-
-  useEffect(() => {
-    const onVis = () => {
-      if (document.visibilityState === 'hidden') hiddenAt.current = Date.now()
-      else if (hiddenAt.current && Date.now() - hiddenAt.current >= lockAfter * 60_000) setUnlocked(false)
-    }
-    document.addEventListener('visibilitychange', onVis)
-    return () => document.removeEventListener('visibilitychange', onVis)
-  }, [lockAfter])
-
   if (!settings)
     return (
       <div className="flex min-h-dvh items-center justify-center">
@@ -42,8 +25,7 @@ export default function App() {
       </div>
     )
 
-  if (!settings.onboarded) return <Onboarding onDone={() => setUnlocked(true)} />
-  if (hasPin && !unlocked) return <LockScreen settings={settings} onUnlock={() => setUnlocked(true)} />
+  if (!settings.onboarded) return <Onboarding onDone={() => {}} />
 
   return (
     <HashRouter>

@@ -1,21 +1,16 @@
 import { useState } from 'react'
 import Bong from '../../components/Bong'
-import PinPad from '../lock/PinPad'
 import { setSettings, type Pronoun, type ThemeMode } from '../../db/settings'
 import { seedDefaults } from '../../db/db'
-import { makePin } from '../../lib/pin'
 import { applyTheme } from '../../lib/theme'
 import { todayKey } from '../../lib/date'
 
-type Step = 'welcome' | 'name' | 'pronoun' | 'pin' | 'pin2' | 'theme'
+type Step = 'welcome' | 'name' | 'pronoun' | 'theme'
 
 export default function Onboarding({ onDone }: { onDone: () => void }) {
   const [step, setStep] = useState<Step>('welcome')
   const [name, setName] = useState('')
   const [pronoun, setPronoun] = useState<Pronoun>('chị')
-  const [pin, setPin] = useState('')
-  const [pinErr, setPinErr] = useState(0)
-  const [pinData, setPinData] = useState<{ pinHash: string; pinSalt: string } | null>(null)
   const [theme, setTheme] = useState<ThemeMode>('system')
 
   const P = pronoun.charAt(0).toUpperCase() + pronoun.slice(1)
@@ -27,19 +22,17 @@ export default function Onboarding({ onDone }: { onDone: () => void }) {
       name: name.trim(),
       pronoun,
       theme,
-      pinHash: pinData?.pinHash ?? null,
-      pinSalt: pinData?.pinSalt ?? null,
       firstUseDate: todayKey(),
       onboarded: true,
     })
     onDone()
   }
 
-  // 4 chấm cho 4 bước: tên · xưng hô · PIN (gồm nhập lại) · giao diện
-  const idx = { welcome: -1, name: 0, pronoun: 1, pin: 2, pin2: 2, theme: 3 }[step]
+  // 3 chấm cho 3 bước: tên · xưng hô · giao diện
+  const idx = { welcome: -1, name: 0, pronoun: 1, theme: 2 }[step]
   const dots = (
     <div className="mb-6 flex justify-center gap-2">
-      {[0, 1, 2, 3].map((i) => (
+      {[0, 1, 2].map((i) => (
         <span key={i} className={`h-2 rounded-full transition-all ${i === idx ? 'w-6 bg-pink' : 'w-2 bg-line'}`} />
       ))}
     </div>
@@ -106,52 +99,8 @@ export default function Onboarding({ onDone }: { onDone: () => void }) {
           <p className="mt-5 text-center text-ink-soft">
             “Chào {you} ♡ Hôm nay {pronoun} cũng đã làm rất tốt rồi đó!”
           </p>
-          <button className="btn btn-primary mt-6" onClick={() => setStep('pin')}>
+          <button className="btn btn-primary mt-6" onClick={() => setStep('theme')}>
             Tiếp nha
-          </button>
-        </div>
-      )}
-
-      {step === 'pin' && (
-        <div className="pop-in flex flex-1 flex-col justify-center">
-          {dots}
-          <h1 className="text-center text-2xl font-extrabold">Tạo mã PIN 4 số</h1>
-          <p className="mt-1 mb-8 text-center text-ink-soft">Để người khác cầm máy không đọc được nhật ký của {pronoun}</p>
-          <PinPad
-            onComplete={(p) => {
-              setPin(p)
-              setStep('pin2')
-            }}
-          />
-          <button className="btn btn-ghost mt-6" onClick={() => setStep('theme')}>
-            Bỏ qua, để sau
-          </button>
-        </div>
-      )}
-
-      {step === 'pin2' && (
-        <div className="pop-in flex flex-1 flex-col justify-center">
-          {dots}
-          <h1 className="text-center text-2xl font-extrabold">Nhập lại mã PIN</h1>
-          <p className="mt-1 mb-8 text-center text-ink-soft">
-            {pinErr ? 'Hai lần chưa khớp nè, nhập lại nha' : `${P} nhớ kỹ mã này nha 🐰`}
-          </p>
-          <PinPad
-            error={pinErr}
-            onComplete={async (p) => {
-              if (p !== pin) return setPinErr((e) => e + 1)
-              setPinData(await makePin(p))
-              setStep('theme')
-            }}
-          />
-          <button
-            className="btn btn-ghost mt-6"
-            onClick={() => {
-              setPinErr(0)
-              setStep('pin')
-            }}
-          >
-            Nhập mã khác
           </button>
         </div>
       )}

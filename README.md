@@ -5,7 +5,7 @@
 App cá nhân để theo dõi và chăm sóc bản thân, có bé thỏ **Bông** đi cùng. Chạy trên điện thoại như một app (PWA), không có server, không đăng nhập. **Mọi dữ liệu chỉ nằm trên máy.**
 
 > Trạng thái: **Đợt 2 — Kỷ niệm & Sắp xếp** xong.
-> - Đợt 1: onboarding, mã PIN, theme sáng/tối, màn Hôm nay, nhật ký tâm trạng, backup.
+> - Đợt 1: onboarding, theme sáng/tối, màn Hôm nay, nhật ký tâm trạng, backup.
 > - Đợt 2: nhật ký ảnh (lưới/lịch/story), lịch ngày/tuần/tháng, việc, thói quen + chuỗi 🔥, nhắc nhở tăng dần, chia nhỏ việc bị dời, Inbox, "Đã làm được".
 
 ---
@@ -74,7 +74,7 @@ Bông hiện được vẽ bằng SVG. Thả ảnh PNG vào `src/assets/bong/` v
 | Thư mục | Nội dung |
 |---|---|
 | `src/db/` | Cơ sở dữ liệu (Dexie): bảng, cài đặt, ngày, việc |
-| `src/lib/` | Giọng nói của Bông, ngày giờ, mood, PIN, backup, theme |
+| `src/lib/` | Giọng nói của Bông, ngày giờ, mood, backup, theme |
 | `src/components/` | Bông, thanh điều hướng, bảng trượt, icon |
 | `src/features/today` | Màn Hôm nay, check-in, chế độ nhẹ nhàng, random date |
 | `src/features/journal` | Nhật ký tâm trạng, lịch mood |

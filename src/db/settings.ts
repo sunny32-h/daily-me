@@ -11,9 +11,6 @@ export interface Settings {
   pronoun: Pronoun
   theme: ThemeMode
   nagLevel: NagLevel
-  pinHash: string | null
-  pinSalt: string | null
-  lockAfterMin: number
   firstUseDate: string | null
   lastBackupAt: number | null
   backupNudgeDismissedAt: number | null
@@ -28,9 +25,6 @@ export const DEFAULT_SETTINGS: Settings = {
   pronoun: 'chị',
   theme: 'system',
   nagLevel: 'vua',
-  pinHash: null,
-  pinSalt: null,
-  lockAfterMin: 1,
   firstUseDate: null,
   lastBackupAt: null,
   backupNudgeDismissedAt: null,
