@@ -15,27 +15,26 @@ export const MODEL_CHAIN = [
   'gemini-3.8-flash',
   'gemini-flash-latest',
 ]
-const SKIP_STORE = 'dm-ai-skip' // { model: ngày (yyyy-mm-dd) hết hạn bỏ qua }
+const SKIP_STORE = 'dm-ai-skip2' // { "model" hoặc "model+search": thời điểm (ms) hết bỏ qua }
 
-const today = () => new Date().toLocaleDateString('sv-SE')
-function skips(): Record<string, string> {
+function skips(): Record<string, number> {
   try {
     return JSON.parse(localStorage.getItem(SKIP_STORE) ?? '{}')
   } catch {
     return {}
   }
 }
-/** Bỏ qua model tới hết `days` ngày (1 = tới mai thử lại). */
-function skip(model: string, days: number) {
-  const until = new Date(Date.now() + days * 86_400_000).toLocaleDateString('sv-SE')
-  localStorage.setItem(SKIP_STORE, JSON.stringify({ ...skips(), [model]: until }))
+const skipKey = (model: string, search?: boolean) => (search ? `${model}+search` : model)
+function skip(model: string, search: boolean | undefined, ms: number) {
+  localStorage.setItem(SKIP_STORE, JSON.stringify({ ...skips(), [skipKey(model, search)]: Date.now() + ms }))
 }
-function usable(): string[] {
+function usable(search?: boolean): string[] {
   const s = skips()
-  const t = today()
-  const list = MODEL_CHAIN.filter((m) => !s[m] || s[m] <= t)
+  const now = Date.now()
+  const list = MODEL_CHAIN.filter((m) => !(s[skipKey(m, search)] > now) && !(s[m] > now && s[m] - now > 86_400_000))
   return list.length ? list : MODEL_CHAIN.slice(-1)
 }
+const HOUR = 3_600_000
 
 /** Model Bông sẽ thử đầu tiên lúc này. */
 export function getModel(): string {
@@ -145,7 +144,7 @@ async function generate(
   let data
   let used = ''
   let lastErr: unknown
-  for (const model of usable()) {
+  for (const model of usable(opts.search)) {
     try {
       data = await run(model)
       used = model
@@ -153,12 +152,16 @@ async function generate(
     } catch (e) {
       const { status, google } = e as { status?: number; google?: boolean }
       lastErr = e
-      if (status === 404) skip(model, 7) // Google gỡ / không mở cho key này → 1 tuần sau thử lại
-      else if ((status === 429 && google) || status === 403) skip(model, 1) // hết lượt hôm nay → mai thử lại
+      if (status === 404) skip(model, false, 7 * 24 * HOUR) // Google gỡ / không mở cho key này → 1 tuần sau thử lại
+      else if ((status === 429 && google) || status === 403) skip(model, opts.search, HOUR) // hết lượt → 1 tiếng sau thử lại
       else throw e
     }
   }
-  if (!data) throw lastErr
+  if (!data) {
+    if (opts.search && (lastErr as { status?: number })?.status === 429)
+      throw new AiError('Key AI hiện tại chưa được dùng Google Search nên em chưa đọc tin mới được 📰')
+    throw lastErr
+  }
   const cand = data.candidates?.[0]
   const text: string = (cand?.content?.parts ?? [])
     .filter((p: { thought?: boolean }) => !p.thought)
