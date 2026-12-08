@@ -72,3 +72,8 @@ language sql security definer set search_path = public as $$
 $$;
 revoke execute on function public.ai_hit() from public, anon;
 grant execute on function public.ai_hit() to authenticated;
+
+-- Supabase bản mới không tự cấp quyền bảng cho người đã đăng nhập → cấp tay (RLS vẫn giới hạn mỗi người chỉ thấy dữ liệu của mình)
+grant usage on schema public to authenticated;
+grant select, insert, update, delete on public.records to authenticated;
+grant select on public.ai_usage to authenticated;

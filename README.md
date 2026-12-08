@@ -67,7 +67,7 @@ Cài lên iPhone: mở link bằng **Safari** → nút **Chia sẻ** → **Thêm
 - Ảnh được thu nhỏ còn tối đa 1600px để đỡ tốn bộ nhớ máy.
 - Bước chân phải qua Phím tắt iPhone; screen time nhập tay. Phím tắt "Mở URL" sẽ mở bằng Safari — mà Safari và app trên màn hình chính là 2 kho dữ liệu riêng, nên với app trên màn hình chính hãy dùng cách "Sao chép vào bảng tạm" rồi bấm "Dán số bước" trong app (xem Khác → Sức khoẻ → Kết nối bước chân).
 - Bản đồ cần mạng để tải nền bản đồ (OpenStreetMap). Ảnh và ghim vẫn lưu trong máy.
-- Bông AI cần mạng và cần đăng nhập. Key Gemini nằm trong Secrets của Supabase (không ở trong code hay GitHub), app gọi qua hàm `bong-ai`. App dùng bản Gemini Pro mới nhất (Pro bị Google bắt nghỉ thì tự đổi qua Flash), không giới hạn lượt. Chỉ dữ liệu được bật mới gửi tới Google; kinh nguyệt và ảnh mặc định tắt.
+- Bông AI cần mạng và cần đăng nhập. Key Gemini nằm trong Secrets của Supabase (không ở trong code hay GitHub), app gọi qua hàm `bong-ai`. Bông thử lần lượt Gemini 4 Argon → Neon → Carbon → Hydrogen → 3.8 Flash (danh sách `MODEL_CHAIN` trong `src/lib/ai.ts`); model nào hết lượt thì bỏ qua tới hôm sau. Không giới hạn lượt. Chỉ dữ liệu được bật mới gửi tới Google; kinh nguyệt và ảnh mặc định tắt.
 
 ---
 

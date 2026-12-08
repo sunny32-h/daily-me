@@ -6,16 +6,40 @@
 import { cloudReady, sb } from '../sync/supabase'
 import { useSyncStatus } from '../sync/sync'
 
-const MODEL_STORE = 'dm-gemini-model-v2' // model xịn nhất (Pro mới nhất)
-const FAST_STORE = 'dm-gemini-fast' // model dự phòng khi Pro bị Google bắt nghỉ
-const FALLBACK_MODEL = 'gemini-2.5-pro'
-const FALLBACK_FAST = 'gemini-2.5-flash'
+/** Thứ tự model chị chọn: hết lượt / bị Google từ chối thì tự xuống model kế tiếp. */
+export const MODEL_CHAIN = [
+  'gemini-4-argon',
+  'gemini-4-neon',
+  'gemini-4-carbon',
+  'gemini-4-hydrogen',
+  'gemini-3.8-flash',
+  'gemini-flash-latest',
+]
+const SKIP_STORE = 'dm-ai-skip' // { model: ngày (yyyy-mm-dd) hết hạn bỏ qua }
 
-export function getModel(): string {
-  return localStorage.getItem(MODEL_STORE) || FALLBACK_MODEL
+const today = () => new Date().toLocaleDateString('sv-SE')
+function skips(): Record<string, string> {
+  try {
+    return JSON.parse(localStorage.getItem(SKIP_STORE) ?? '{}')
+  } catch {
+    return {}
+  }
 }
-function getFast(): string {
-  return localStorage.getItem(FAST_STORE) || FALLBACK_FAST
+/** Bỏ qua model tới hết `days` ngày (1 = tới mai thử lại). */
+function skip(model: string, days: number) {
+  const until = new Date(Date.now() + days * 86_400_000).toLocaleDateString('sv-SE')
+  localStorage.setItem(SKIP_STORE, JSON.stringify({ ...skips(), [model]: until }))
+}
+function usable(): string[] {
+  const s = skips()
+  const t = today()
+  const list = MODEL_CHAIN.filter((m) => !s[m] || s[m] <= t)
+  return list.length ? list : MODEL_CHAIN.slice(-1)
+}
+
+/** Model Bông sẽ thử đầu tiên lúc này. */
+export function getModel(): string {
+  return usable()[0]
 }
 
 /** true khi Bông AI dùng được: app đã nối Supabase và đã đăng nhập. */
@@ -75,35 +99,10 @@ async function request(path: string, init?: RequestInit) {
   return res.json()
 }
 
-interface ModelInfo {
-  name: string
-  supportedGenerationMethods?: string[]
-}
-
-/** Chọn model mới nhất theo loại: 'pro' (xịn nhất) hoặc 'flash' (nhanh, dự phòng). */
-function bestModel(models: ModelInfo[], kind: 'pro' | 'flash'): string | null {
-  const re = kind === 'pro' ? /^gemini-[\d.]+-pro/ : /^gemini-[\d.]+-flash/
-  const ok = models
-    .filter((m) => m.supportedGenerationMethods?.includes('generateContent'))
-    .map((m) => m.name.replace(/^models\//, ''))
-    .filter((n) => re.test(n) && !/(image|tts|audio|live|exp|thinking|8b|lite|customtools|computer)/.test(n))
-  const score = (n: string) => {
-    const v = parseFloat(n.split('-')[1]) || 0
-    return v * 100 - (n.includes('preview') ? 5 : 0) - (/\d{3,}$/.test(n) ? 1 : 0)
-  }
-  ok.sort((a, b) => score(b) - score(a))
-  return ok[0] ?? null
-}
-
-/** Hỏi Google có những model nào, chọn bản Pro mới nhất (và 1 bản Flash dự phòng). */
+/** Hỏi thử từ đầu chuỗi để biết model nào đang dùng được. Trả về tên model đó. */
 export async function checkKey(): Promise<string> {
-  const data = await request('models?pageSize=200')
-  const list = data.models ?? []
-  const fast = bestModel(list, 'flash') ?? FALLBACK_FAST
-  const m = bestModel(list, 'pro') ?? fast
-  localStorage.setItem(MODEL_STORE, m)
-  localStorage.setItem(FAST_STORE, fast)
-  return m
+  const r = await generate('Trả lời đúng 1 chữ: ok', [{ role: 'user', text: 'ping' }], { temperature: 0 })
+  return r.model
 }
 
 export interface Turn {
@@ -130,7 +129,7 @@ async function generate(
   system: string,
   turns: Turn[],
   opts: { json?: boolean; temperature?: number; search?: boolean },
-): Promise<{ text: string; sources: Source[] }> {
+): Promise<{ text: string; sources: Source[]; model: string }> {
   const body = {
     systemInstruction: { parts: [{ text: system }] },
     contents: turns.map((t) => ({ role: t.role, parts: [{ text: t.text }] })),
@@ -144,17 +143,22 @@ async function generate(
     request(`models/${model}:generateContent`, { method: 'POST', body: JSON.stringify(body) })
 
   let data
-  try {
-    if (!localStorage.getItem(MODEL_STORE)) await checkKey().catch(() => {})
-    data = await run(getModel())
-  } catch (e) {
-    const { status: st, google } = e as { status?: number; google?: boolean }
-    // Model cũ bị Google gỡ → tìm model mới rồi thử lại một lần
-    if (st === 404) data = await run(await checkKey())
-    // Pro bị Google bắt nghỉ (hết lượt miễn phí của Pro) → hỏi bản Flash
-    else if (st === 429 && google && getFast() !== getModel()) data = await run(getFast())
-    else throw e
+  let used = ''
+  let lastErr: unknown
+  for (const model of usable()) {
+    try {
+      data = await run(model)
+      used = model
+      break
+    } catch (e) {
+      const { status, google } = e as { status?: number; google?: boolean }
+      lastErr = e
+      if (status === 404) skip(model, 7) // Google gỡ / không mở cho key này → 1 tuần sau thử lại
+      else if ((status === 429 && google) || status === 403) skip(model, 1) // hết lượt hôm nay → mai thử lại
+      else throw e
+    }
   }
+  if (!data) throw lastErr
   const cand = data.candidates?.[0]
   const text: string = (cand?.content?.parts ?? [])
     .filter((p: { thought?: boolean }) => !p.thought)
@@ -175,7 +179,7 @@ async function generate(
       sources.push({ title: w.title ?? w.uri, uri: w.uri })
     }
   }
-  return { text, sources }
+  return { text, sources, model: used }
 }
 
 /** Lấy JSON ra từ câu trả lời (kể cả khi bị bọc trong ```json). */

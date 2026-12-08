@@ -31,8 +31,13 @@ export default function AiSettings({ settings }: { settings: Settings }) {
     setBusy(false)
   }
 
+  // Mỗi ngày hỏi thử 1 lần để biết model nào trong chuỗi đang dùng được
   useEffect(() => {
-    if (ready) repick()
+    const day = new Date().toLocaleDateString('sv-SE')
+    if (ready && localStorage.getItem('dm-ai-checked') !== day) {
+      localStorage.setItem('dm-ai-checked', day)
+      repick()
+    }
   }, [ready])
 
   useEffect(() => {

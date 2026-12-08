@@ -12,6 +12,7 @@ export default function AccountSection() {
   const st = useSyncStatus()
   const [email, setEmail] = useState('')
   const [pw, setPw] = useState('')
+  const [showPw, setShowPw] = useState(false)
   const [mode, setMode] = useState<'in' | 'up'>('in')
   const [waitConfirm, setWaitConfirm] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -47,7 +48,7 @@ export default function AccountSection() {
         }}
       >
         <p className="font-bold">Đặt mật khẩu mới nha</p>
-        <input className="field !py-2" type="password" autoComplete="new-password" placeholder="Mật khẩu mới (ít nhất 6 ký tự)" value={pw} onChange={(e) => setPw(e.target.value)} />
+        <input className="field !py-2" type={showPw ? 'text' : 'password'} autoCapitalize="none" autoCorrect="off" spellCheck={false} autoComplete="new-password" placeholder="Mật khẩu mới (ít nhất 6 ký tự)" value={pw} onChange={(e) => setPw(e.target.value)} />
         <button className="btn btn-primary" disabled={busy || pw.length < 6}>
           Lưu mật khẩu
         </button>
@@ -105,18 +106,34 @@ export default function AccountSection() {
               type="email"
               inputMode="email"
               autoComplete="email"
+              autoCapitalize="none"
+              autoCorrect="off"
+              spellCheck={false}
               placeholder="Email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
             />
-            <input
-              className="field !py-2"
-              type="password"
-              autoComplete={mode === 'in' ? 'current-password' : 'new-password'}
-              placeholder={mode === 'in' ? 'Mật khẩu' : 'Đặt mật khẩu (ít nhất 6 ký tự)'}
-              value={pw}
-              onChange={(e) => setPw(e.target.value)}
-            />
+            <div className="relative">
+              <input
+                className="field !py-2 w-full pr-12"
+                type={showPw ? 'text' : 'password'}
+                autoComplete={mode === 'in' ? 'current-password' : 'new-password'}
+                autoCapitalize="none"
+                autoCorrect="off"
+                spellCheck={false}
+                placeholder={mode === 'in' ? 'Mật khẩu' : 'Đặt mật khẩu (ít nhất 6 ký tự)'}
+                value={pw}
+                onChange={(e) => setPw(e.target.value)}
+              />
+              <button
+                type="button"
+                className="absolute right-2 top-1/2 -translate-y-1/2 px-2 text-lg"
+                aria-label={showPw ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
+                onClick={() => setShowPw((v) => !v)}
+              >
+                {showPw ? '🙈' : '👁'}
+              </button>
+            </div>
             <button className="btn btn-primary" disabled={busy || !/\S+@\S+\.\S+/.test(email) || pw.length < 6}>
               {busy ? '…' : mode === 'in' ? 'Đăng nhập' : 'Tạo tài khoản'}
             </button>

@@ -353,14 +353,18 @@ export function startSync() {
 /* ---------------- Đăng nhập / đăng xuất ---------------- */
 const redirect = () => location.origin + location.pathname
 
+/** iPhone và Mac có thể mã hoá chữ có dấu khác nhau → chuẩn hoá để mật khẩu luôn khớp. */
+const normPw = (p: string) => p.normalize('NFC')
+const normEmail = (e: string) => e.trim().toLowerCase()
+
 export async function signUpEmail(email: string, password: string): Promise<'confirm' | 'in'> {
-  const { data, error } = await sb().auth.signUp({ email, password, options: { emailRedirectTo: redirect() } })
+  const { data, error } = await sb().auth.signUp({ email: normEmail(email), password: normPw(password), options: { emailRedirectTo: redirect() } })
   if (error) throw new Error(viError(error.message))
   return data.session ? 'in' : 'confirm'
 }
 
 export async function signInEmail(email: string, password: string) {
-  const { error } = await sb().auth.signInWithPassword({ email, password })
+  const { error } = await sb().auth.signInWithPassword({ email: normEmail(email), password: normPw(password) })
   if (error) throw new Error(viError(error.message))
 }
 
@@ -370,13 +374,13 @@ export async function resetPassword(email: string) {
 }
 
 export async function setNewPassword(password: string) {
-  const { error } = await sb().auth.updateUser({ password })
+  const { error } = await sb().auth.updateUser({ password: normPw(password) })
   if (error) throw new Error(viError(error.message))
   set({ recovering: false })
 }
 
 function viError(m: string) {
-  if (/invalid login/i.test(m)) return 'Email hoặc mật khẩu chưa đúng'
+  if (/invalid login/i.test(m)) return 'Email hoặc mật khẩu chưa đúng. Bấm 👁 xem lại mật khẩu, hoặc bấm Quên mật khẩu nha'
   if (/not confirmed/i.test(m)) return 'Email chưa xác nhận, mở email bấm link xác nhận trước nha'
   if (/already registered/i.test(m)) return 'Email này có tài khoản rồi, bấm Đăng nhập nha'
   if (/at least 6|password should/i.test(m)) return 'Mật khẩu cần ít nhất 6 ký tự'
