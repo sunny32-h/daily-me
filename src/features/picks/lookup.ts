@@ -42,13 +42,14 @@ async function getJson<T>(url: string): Promise<T | null> {
 }
 
 /** Tìm trên Wikipedia ngôn ngữ `lang`. `kind` là chữ gợi ý loại trang (tiểu thuyết, phim…). */
-async function wiki(lang: 'vi' | 'en', title: string, hint: string, kinds: RegExp): Promise<Found | null> {
+async function wiki(lang: 'vi' | 'en', title: string, hint: string, kinds: RegExp, reject?: RegExp): Promise<Found | null> {
   const q = encodeURIComponent(`${title} ${hint}`.trim())
   const s = await getJson<{ query?: { search?: { title: string }[] } }>(
     `https://${lang}.wikipedia.org/w/api.php?action=query&list=search&srsearch=${q}&srlimit=4&format=json&origin=*`,
   )
   for (const hit of s?.query?.search ?? []) {
     if (!sameTitle(title, hit.title)) continue
+    if (reject?.test(hit.title)) continue
     const p = await getJson<{
       title: string
       extract?: string
@@ -59,6 +60,7 @@ async function wiki(lang: 'vi' | 'en', title: string, hint: string, kinds: RegEx
     }>(`https://${lang}.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(hit.title.replace(/ /g, '_'))}`)
     if (!p?.extract || p.type === 'disambiguation') continue
     if (!kinds.test(`${p.description ?? ''} ${p.extract.slice(0, 300)}`)) continue
+    if (reject?.test(p.description ?? '')) continue
     return {
       title: p.title,
       extract: p.extract.slice(0, 900),
@@ -71,16 +73,18 @@ async function wiki(lang: 'vi' | 'en', title: string, hint: string, kinds: RegEx
 }
 
 const BOOK_KINDS = /tiểu thuyết|truyện|sách|tác phẩm|tản văn|tập|hồi ký|novel|book|memoir|essay|non-fiction|nonfiction|story|stories|manga|written/i
+/** Đang tìm sách thì bỏ qua trang phim chuyển thể cùng tên. */
+const NOT_BOOK = /\b(film|movie|TV series|television|miniseries)\b|\(phim|phim truyền hình|phim điện ảnh/i
 const FILM_KINDS = /phim|film|movie|series|television|tv|show|documentary|animated|anime|reality|miniseries|drama|sitcom/i
 
 /** Sách: thử Wikipedia tiếng Việt → tiếng Anh → Open Library. */
 export async function lookupBook(titleVi: string, original: string | undefined, author: string | undefined): Promise<Found | null> {
   const a = author ?? ''
-  const vi = await wiki('vi', titleVi, a, BOOK_KINDS)
+  const vi = await wiki('vi', titleVi, a, BOOK_KINDS, NOT_BOOK)
   if (vi) return withEnglish(vi)
   return (
-    (original ? await wiki('en', original, a, BOOK_KINDS) : null) ??
-    (await wiki('en', titleVi, a, BOOK_KINDS)) ??
+    (original ? await wiki('en', original, a, BOOK_KINDS, NOT_BOOK) : null) ??
+    (await wiki('en', titleVi, a, BOOK_KINDS, NOT_BOOK)) ??
     (await openLibrary(original || titleVi, author))
   )
 }

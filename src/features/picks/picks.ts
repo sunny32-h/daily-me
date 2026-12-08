@@ -14,6 +14,8 @@ interface Ref {
   image?: string
   url?: string
   source?: string
+  /** Đoạn trích gốc, giữ lại khi chưa viết được tóm tắt để lần sau viết tiếp */
+  ext?: string
 }
 export interface MoviePick extends Ref {
   title: string
@@ -44,9 +46,9 @@ export interface Books {
 
 const weekKey = () => toKey(startOfWeek(new Date(), { weekStartsOn: 1 }))
 const MOVIE_KEY = () => `dm-picks2-movies-${weekKey()}`
-const BOOK_KEY = () => `dm-picks3-books-${weekKey()}`
+const BOOK_KEY = () => `dm-picks4-books-${weekKey()}`
 // dọn bản gợi ý cũ (chưa tra Wikipedia)
-for (const k of Object.keys(localStorage)) if (k.startsWith('dm-picks-') || k.startsWith('dm-picks2-books-')) localStorage.removeItem(k)
+for (const k of Object.keys(localStorage)) if (k.startsWith('dm-picks-') || k.startsWith('dm-picks2-books-') || k.startsWith('dm-picks3-books-')) localStorage.removeItem(k)
 
 /* ---- lưu tạm + báo giao diện ---- */
 const subs = new Set<() => void>()
@@ -142,7 +144,9 @@ ${await chatContext(s)}`
       const found = await Promise.all(picks.map((p) => lookupFilm(p.title, p.kind).catch(() => null)))
       const withF = picks.map((p, i) => ({ p, f: found[i] })).filter((x): x is { p: MoviePick; f: Found } => !!x.f)
       const sums = await summarize(withF.map((x) => ({ name: x.p.title, f: x.f })), 'phim')
-      withF.forEach((x, i) => Object.assign(x.p, { summary: sums[i], image: x.f.image, url: x.f.url, source: x.f.source }))
+      withF.forEach((x, i) =>
+        Object.assign(x.p, { summary: sums[i], ext: sums[i] ? undefined : x.f.extract, image: x.f.image, url: x.f.url, source: x.f.source }),
+      )
       const m: Movies = { week, picks, at: Date.now(), auto }
       save(MOVIE_KEY(), m)
       return m
@@ -188,6 +192,7 @@ ${await chatContext(s)}`
         ...x.p,
         year: x.f.year,
         summary: sums[i],
+        ext: sums[i] ? undefined : x.f.extract,
         image: x.f.image,
         url: x.f.url,
         source: x.f.source,
@@ -201,6 +206,34 @@ ${await chatContext(s)}`
   })()
   return bookRun
 }
+
+/** Lần trước AI bận nên chưa có tóm tắt → viết bù từ đoạn trích đã lưu (không cần tra lại). */
+let fillRun = false
+export async function fillSummaries() {
+  if (fillRun) return
+  fillRun = true
+  try {
+    for (const [k, what] of [
+      [MOVIE_KEY(), 'phim'],
+      [BOOK_KEY(), 'sách'],
+    ] as const) {
+      const d = read<Movies | Books>(k)
+      const need = (d?.picks ?? []).filter((p: Ref & { title: string }) => p.ext && !p.summary) as (Ref & { title: string })[]
+      if (!d || !need.length) continue
+      const sums = await summarize(
+        need.map((p) => ({ name: p.title, f: { title: p.title, extract: p.ext!, url: '', source: 'Wikipedia' } })),
+        what,
+      )
+      if (!sums.length) return
+      need.forEach((p, i) => sums[i] && Object.assign(p, { summary: sums[i], ext: undefined }))
+      save(k, d)
+    }
+  } finally {
+    fillRun = false
+  }
+}
+
+export const needsSummaries = (d: Movies | Books | null) => !!d?.picks.some((p: Ref) => p.ext && !p.summary)
 
 /** Thêm vào mục Sách/Phim với trạng thái "muốn". */
 export async function addToList(type: 'book' | 'movie' | 'series', title: string) {

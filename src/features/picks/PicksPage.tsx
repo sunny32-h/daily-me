@@ -4,7 +4,7 @@ import { SubPage, toast } from '../../components/ui'
 import Bong from '../../components/Bong'
 import { AiError, inCooldown, useHasKey } from '../../lib/ai'
 import { useVoice } from '../../lib/useVoice'
-import { addToList, fetchBooks, fetchMovies, useBooks, useMovies, type BookPick, type MoviePick } from './picks'
+import { addToList, fetchBooks, fetchMovies, fillSummaries, needsSummaries, useBooks, useMovies, type BookPick, type MoviePick } from './picks'
 
 const oops = (e: unknown) => toast(e instanceof AiError || e instanceof Error ? e.message : 'Em bị lỗi xíu, thử lại nha 🥺')
 
@@ -34,6 +34,7 @@ export default function PicksPage() {
     if (!ready || !navigator.onLine || inCooldown()) return
     if (!movies || movies.auto) loadMovies()
     if (!books) loadBooks()
+    if ((movies && !movies.auto && needsSummaries(movies)) || (books && needsSummaries(books))) void fillSummaries()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready])
 
