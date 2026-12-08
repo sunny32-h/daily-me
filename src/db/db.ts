@@ -88,8 +88,58 @@ export interface Wish {
   id?: number
   text: string
   createdAt: number
+  /** 'wish' = điều ước trong lọ, 'bucket' = bucket list */
+  kind?: 'wish' | 'bucket'
   fulfilled?: boolean
+  fulfilledAt?: number
+  fulfilledNote?: string
   fulfilledPhotoId?: number
+}
+
+export interface Media {
+  id?: number
+  type: 'book' | 'movie' | 'series'
+  title: string
+  status: 'want' | 'doing' | 'done'
+  rating?: number
+  review?: string
+  coverBlob?: Blob
+  doneAt?: string
+  createdAt: number
+}
+
+export interface Person {
+  id?: number
+  name: string
+  relation?: string
+  /** 'MM-DD' hoặc 'YYYY-MM-DD' */
+  birthday?: string
+  importantDates?: { label: string; date: string }[]
+  giftIdeas?: string
+}
+
+export interface Letter {
+  id?: number
+  content: string
+  openDate: string
+  createdAt: number
+  opened?: boolean
+  occasion?: string
+}
+
+export interface Place {
+  id?: number
+  lat: number
+  lng: number
+  title: string
+  note?: string
+  date: string
+  createdAt: number
+}
+
+export interface BadgeRow {
+  id: string
+  unlockedAt: number
 }
 
 export interface Goal {
@@ -212,12 +262,13 @@ export class DailyMeDB extends Dexie {
   courses!: EntityTable<Course, 'id'>
   timetable!: EntityTable<TimetableRow, 'id'>
   studySessions!: EntityTable<StudySession, 'id'>
-  media!: Table<any, number>
+  media!: EntityTable<Media, 'id'>
   goals!: EntityTable<Goal, 'id'>
   wishes!: EntityTable<Wish, 'id'>
-  people!: Table<any, number>
-  letters!: Table<any, number>
-  badges!: Table<any, string>
+  people!: EntityTable<Person, 'id'>
+  letters!: EntityTable<Letter, 'id'>
+  badges!: Table<BadgeRow, string>
+  places!: EntityTable<Place, 'id'>
   monthlyResets!: Table<any, string>
   aiChats!: Table<any, number>
 
@@ -252,6 +303,8 @@ export class DailyMeDB extends Dexie {
       monthlyResets: 'month',
       aiChats: '++id, createdAt',
     })
+    // v2 (đợt 4): ghim tay trên bản đồ ký ức
+    this.version(2).stores({ places: '++id, date' })
   }
 }
 

@@ -15,6 +15,7 @@ import Bong from './components/Bong'
 import Reminders from './features/reminders/Reminders'
 import { lazy, Suspense } from 'react'
 import ImportPage from './features/health/ImportPage'
+import BadgeWatcher from './features/achievements/BadgeWatcher'
 
 // Các trang có biểu đồ tải riêng để mở app nhanh hơn
 const HealthPage = lazy(() => import('./features/health/HealthPage'))
@@ -23,6 +24,10 @@ const GymPage = lazy(() => import('./features/gym/GymPage'))
 const PeriodPage = lazy(() => import('./features/period/PeriodPage'))
 const BodyDiaryPage = lazy(() => import('./features/body/BodyDiaryPage'))
 const MoneyPage = lazy(() => import('./features/money/MoneyPage'))
+const MediaPage = lazy(() => import('./features/media/MediaPage'))
+const GoalsPage = lazy(() => import('./features/goals/GoalsPage'))
+const PeoplePage = lazy(() => import('./features/people/PeoplePage'))
+const AchievementsPage = lazy(() => import('./features/achievements/AchievementsPage'))
 
 export default function App() {
   const settings = useSettings()
@@ -41,6 +46,7 @@ export default function App() {
     <HashRouter>
       <ToastHost />
       <Reminders />
+      <BadgeWatcher />
       <main className="safe-top mx-auto min-h-dvh max-w-[480px] px-4 pb-[calc(96px+env(safe-area-inset-bottom))]">
         <Suspense
           fallback={
@@ -64,6 +70,10 @@ export default function App() {
           <Route path="/kinh-nguyet" element={<PeriodPage />} />
           <Route path="/body-diary" element={<BodyDiaryPage />} />
           <Route path="/tien" element={<MoneyPage />} />
+          <Route path="/sach-phim" element={<MediaPage />} />
+          <Route path="/muc-tieu" element={<GoalsPage />} />
+          <Route path="/nguoi-quen" element={<PeoplePage />} />
+          <Route path="/thanh-tich" element={<AchievementsPage />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
         </Suspense>

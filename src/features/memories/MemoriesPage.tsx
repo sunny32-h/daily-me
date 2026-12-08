@@ -1,8 +1,12 @@
 import { Link, useSearchParams } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { ComingSoon, MoodFace, PageTitle, Tabs } from '../../components/ui'
+import { MoodFace, PageTitle, Tabs } from '../../components/ui'
 import MoodCalendar from '../journal/MoodCalendar'
 import PhotosTab from '../photos/PhotosTab'
+import LettersTab from '../letters/LettersTab'
+import { lazy, Suspense } from 'react'
+
+const MapTab = lazy(() => import('../map/MapTab'))
 import { db } from '../../db/db'
 import { prettyDate, todayKey } from '../../lib/date'
 import { useVoice } from '../../lib/useVoice'
@@ -27,8 +31,12 @@ export default function MemoriesPage() {
       />
       {tab === 'anh' && <PhotosTab />}
       {tab === 'nhat-ky' && <JournalTab />}
-      {tab === 'ban-do' && <ComingSoon what="Bản đồ ký ức" batch={4} />}
-      {tab === 'thu' && <ComingSoon what="Thư gửi tương lai" batch={4} />}
+      {tab === 'ban-do' && (
+        <Suspense fallback={<p className="py-10 text-center text-ink-soft">Đang mở bản đồ…</p>}>
+          <MapTab />
+        </Suspense>
+      )}
+      {tab === 'thu' && <LettersTab />}
     </div>
   )
 }

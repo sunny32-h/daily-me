@@ -25,16 +25,16 @@ const groups: { title: string; tiles: Tile[] }[] = [
     title: 'Cuộc sống',
     tiles: [
       { icon: '💰', label: 'Tiền', to: '/tien' },
-      { icon: '📚', label: 'Sách/Phim', batch: 4 },
-      { icon: '🫙', label: 'Mục tiêu & Wish jar', batch: 4 },
-      { icon: '🎂', label: 'Người quen', batch: 4 },
+      { icon: '📚', label: 'Sách/Phim', to: '/sach-phim' },
+      { icon: '🫙', label: 'Mục tiêu & Wish jar', to: '/muc-tieu' },
+      { icon: '🎂', label: 'Người quen', to: '/nguoi-quen' },
     ],
   },
   {
     title: 'Bạn nhỏ',
     tiles: [
       { icon: '💬', label: 'Nói chuyện với Bông', batch: 5 },
-      { icon: '🏅', label: 'Thành tích', batch: 4 },
+      { icon: '🏅', label: 'Thành tích', to: '/thanh-tich' },
       { icon: '🎞️', label: 'Tổng kết tháng', batch: 5 },
     ],
   },

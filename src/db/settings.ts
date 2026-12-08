@@ -18,6 +18,8 @@ export interface Settings {
   /** Mục tiêu screen time mỗi ngày (phút) */
   screenGoalMin: number | null
   moneyCategories: string[]
+  /** Sinh nhật của chủ app 'MM-DD' (dùng cho thư gửi tương lai) */
+  birthday: string | null
 }
 
 export const DEFAULT_MOOD_TAGS = ['Học tập', 'Công việc', 'Tình cảm', 'Sức khoẻ', 'Tiền bạc']
@@ -34,6 +36,7 @@ export const DEFAULT_SETTINGS: Settings = {
   moodTags: DEFAULT_MOOD_TAGS,
   screenGoalMin: null,
   moneyCategories: ['Ăn uống', 'Cafe', 'Đi lại', 'Mua sắm', 'Học tập', 'Giải trí', 'Khác'],
+  birthday: null,
 }
 
 export async function loadSettings(): Promise<Settings> {

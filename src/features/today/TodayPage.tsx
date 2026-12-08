@@ -16,6 +16,9 @@ import BackupNudge from './BackupNudge'
 import StepsInput from '../health/StepsInput'
 import PeriodTodayCard from '../period/PeriodTodayCard'
 import BillsDueCard from '../money/BillsDueCard'
+import { LetterTodayCard } from '../letters/LettersTab'
+import { PeopleTodayCard } from '../people/PeoplePage'
+import { countDaysUsed, stageOf } from '../achievements/stats'
 import { HabitRow } from '../plan/HabitsTab'
 import { isScheduled, useHabitDone, useHabits, useHabitStreaks } from '../../db/habits'
 import { IconChevron, IconPlus } from '../../components/icons'
@@ -27,6 +30,8 @@ export default function TodayPage({ settings }: { settings: Settings }) {
   const day = useDayLog(date)
   const tasks = useTasks(date)
   const streak = useStreak()
+  const daysUsed = useLiveQuery(countDaysUsed, [])
+  const stage = daysUsed === undefined ? null : stageOf(daysUsed)
   const [sheet, setSheet] = useState<SheetId>(null)
   const v = voiceOf(settings)
   const now = new Date()
@@ -75,8 +80,15 @@ export default function TodayPage({ settings }: { settings: Settings }) {
       {/* Đầu trang */}
       <div className="mb-1 flex items-center justify-between">
         <p className="text-sm font-bold text-ink-soft">{prettyDate(date)}</p>
-        <span className="chip !py-1 text-sm" title="Chuỗi ngày ghi mood">
-          🔥 {streak ?? 0} ngày
+        <span className="flex gap-1.5">
+          {stage && (
+            <Link to="/thanh-tich" className="chip !py-1 text-sm" title="Bông lớn lên theo số ngày dùng app">
+              {stage.icon} {stage.name}
+            </Link>
+          )}
+          <span className="chip !py-1 text-sm" title="Chuỗi ngày ghi mood">
+            🔥 {streak ?? 0} ngày
+          </span>
         </span>
       </div>
       <h1 className="mb-3 text-[26px] leading-tight font-extrabold">{greeting(v, now)}</h1>
@@ -107,6 +119,8 @@ export default function TodayPage({ settings }: { settings: Settings }) {
       )}
 
       <BackupNudge settings={settings} />
+      <LetterTodayCard />
+      <PeopleTodayCard />
       <PeriodTodayCard />
       <BillsDueCard />
 
