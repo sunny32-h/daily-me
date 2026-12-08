@@ -28,6 +28,7 @@ interface Status {
   error?: string
   pending: number
   remoteCount?: number
+  recovering?: boolean
 }
 let status: Status = { state: cloudReady ? 'signed-out' : 'off', pending: 0 }
 const subs = new Set<() => void>()
@@ -347,7 +348,8 @@ export function startSync() {
   started = true
   set({ pending: readOutbox().size })
   const client = sb()
-  client.auth.onAuthStateChange((_ev, s) => {
+  client.auth.onAuthStateChange((ev, s) => {
+    if (ev === 'PASSWORD_RECOVERY') set({ recovering: true })
     const was = session?.user.id
     session = s
     if (!s) {
@@ -367,14 +369,35 @@ export function startSync() {
 /* ---------------- Đăng nhập / đăng xuất ---------------- */
 const redirect = () => location.origin + location.pathname
 
-export async function sendEmailCode(email: string) {
-  const { error } = await sb().auth.signInWithOtp({ email, options: { shouldCreateUser: true, emailRedirectTo: redirect() } })
-  if (error) throw new Error(error.message)
+export async function signUpEmail(email: string, password: string): Promise<'confirm' | 'in'> {
+  const { data, error } = await sb().auth.signUp({ email, password, options: { emailRedirectTo: redirect() } })
+  if (error) throw new Error(viError(error.message))
+  return data.session ? 'in' : 'confirm'
 }
 
-export async function verifyEmailCode(email: string, token: string) {
-  const { error } = await sb().auth.verifyOtp({ email, token, type: 'email' })
-  if (error) throw new Error(error.message)
+export async function signInEmail(email: string, password: string) {
+  const { error } = await sb().auth.signInWithPassword({ email, password })
+  if (error) throw new Error(viError(error.message))
+}
+
+export async function resetPassword(email: string) {
+  const { error } = await sb().auth.resetPasswordForEmail(email, { redirectTo: redirect() })
+  if (error) throw new Error(viError(error.message))
+}
+
+export async function setNewPassword(password: string) {
+  const { error } = await sb().auth.updateUser({ password })
+  if (error) throw new Error(viError(error.message))
+  set({ recovering: false })
+}
+
+function viError(m: string) {
+  if (/invalid login/i.test(m)) return 'Email hoặc mật khẩu chưa đúng'
+  if (/not confirmed/i.test(m)) return 'Email chưa xác nhận, mở email bấm link xác nhận trước nha'
+  if (/already registered/i.test(m)) return 'Email này có tài khoản rồi, bấm Đăng nhập nha'
+  if (/at least 6|password should/i.test(m)) return 'Mật khẩu cần ít nhất 6 ký tự'
+  if (/rate limit|too many/i.test(m)) return 'Gửi email nhiều quá, đợi chút rồi thử lại nha'
+  return m
 }
 
 export async function signInGoogle() {

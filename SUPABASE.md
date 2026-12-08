@@ -15,16 +15,13 @@ Làm một lần, khoảng 10–15 phút. Mọi thứ đều miễn phí.
 2. Mở file [`supabase/setup.sql`](supabase/setup.sql) trong repo, copy hết, dán vào rồi bấm **Run**.
 3. Thấy "Success" là xong.
 
-## 3. Cho phép đăng nhập bằng mã email
-1. **Authentication → Sign In / Providers**: kiểm tra **Email** đang bật (mặc định là bật).
-2. **Authentication → Emails → Magic Link**: thêm dòng sau vào nội dung email để email có mã số:
-   ```
-   <p>Mã đăng nhập Daily Me: <b>{{ .Token }}</b></p>
-   ```
-   Bấm **Save**.
-3. **Authentication → URL Configuration**:
+## 3. Đăng nhập bằng email + mật khẩu
+1. **Authentication → Sign In / Providers**: **Email** bật, **Confirm email** bật (mặc định).
+2. **Authentication → URL Configuration**:
    - Site URL: `https://sunny32-h.github.io/daily-me/`
    - Redirect URLs: thêm `https://sunny32-h.github.io/daily-me/**`
+
+(Gói miễn phí không cho sửa nội dung email, nên app dùng email + mật khẩu: chỉ cần 1 email xác nhận lúc tạo tài khoản.)
 
 ## 4. Đưa địa chỉ Supabase cho app (không cần đưa cho ai)
 1. Trong Supabase: **Project Settings → API Keys** (hoặc **Data API**), copy:
@@ -37,10 +34,10 @@ Làm một lần, khoảng 10–15 phút. Mọi thứ đều miễn phí.
 3. Báo Claude để build lại app (hoặc vào tab **Actions → Deploy lên GitHub Pages → Run workflow**).
 
 ## 5. Dùng thử
-Mở app → **Khác → Cài đặt → Tài khoản ☁️** → nhập email → **Gửi mã** → nhập mã trong email → **Vào**.
+Mở app → **Khác → Cài đặt → Tài khoản ☁️** → **Tạo tài khoản** (email + mật khẩu tự đặt) → bấm link xác nhận trong email → quay lại app bấm **Đăng nhập**.
 Máy mới thì ngay màn chào có nút "Mình có tài khoản rồi".
 
 ## Cần biết
-- Email đăng nhập của gói miễn phí chỉ gửi được vài email mỗi giờ. Đăng nhập một lần là nhớ luôn, không cần gửi lại.
+- Email của gói miễn phí chỉ gửi được vài email mỗi giờ (xác nhận, quên mật khẩu). Đăng nhập một lần là app nhớ luôn.
 - Gói miễn phí: 500MB dữ liệu + 1GB ảnh. Bỏ không dùng 7 ngày thì dự án tạm ngủ, vào supabase.com bấm **Restore** là chạy lại, không mất gì.
-- Đăng nhập Google (tuỳ chọn) cần tạo thêm OAuth trong Google Cloud. Trên iPhone, app ngoài màn hình chính dùng mã email ổn định hơn.
+- Đăng nhập Google (tuỳ chọn) cần tạo thêm OAuth trong Google Cloud rồi đặt biến `VITE_GOOGLE_LOGIN=1`. Trên iPhone, app ngoài màn hình chính dùng email + mật khẩu ổn định hơn.

@@ -13,6 +13,7 @@ create table if not exists public.records (
 );
 
 create sequence if not exists public.records_seq;
+grant usage, select on sequence public.records_seq to authenticated;
 create index if not exists records_user_seq on public.records (user_id, seq);
 
 create or replace function public.records_touch() returns trigger

@@ -2,14 +2,18 @@ import { useState } from 'react'
 import { format } from 'date-fns'
 import { Confirm, toast } from '../components/ui'
 import { cloudReady } from './supabase'
-import { resolveFirstSync, sendEmailCode, signInGoogle, signOut, syncNow, useSyncStatus, verifyEmailCode } from './sync'
+
+/** Đăng nhập Google chỉ hiện khi đã bật Google trong Supabase (biến VITE_GOOGLE_LOGIN=1). */
+const GOOGLE = import.meta.env.VITE_GOOGLE_LOGIN === '1'
+import { resetPassword, resolveFirstSync, setNewPassword, signInEmail, signInGoogle, signOut, signUpEmail, syncNow, useSyncStatus } from './sync'
 
 /** Phần Cài đặt: đăng nhập để lưu dữ liệu lên mây + đồng bộ nhiều máy. */
 export default function AccountSection() {
   const st = useSyncStatus()
   const [email, setEmail] = useState('')
-  const [code, setCode] = useState('')
-  const [sent, setSent] = useState(false)
+  const [pw, setPw] = useState('')
+  const [mode, setMode] = useState<'in' | 'up'>('in')
+  const [waitConfirm, setWaitConfirm] = useState(false)
   const [busy, setBusy] = useState(false)
   const [askOut, setAskOut] = useState(false)
   const [choice, setChoice] = useState<'cloud' | 'local' | null>(null)
@@ -33,62 +37,103 @@ export default function AccountSection() {
     }
   }
 
+  if (st.recovering)
+    return (
+      <form
+        className="grid gap-2 py-3"
+        onSubmit={(e) => {
+          e.preventDefault()
+          act(() => setNewPassword(pw), 'Đổi mật khẩu xong rồi nè 🔑')
+        }}
+      >
+        <p className="font-bold">Đặt mật khẩu mới nha</p>
+        <input className="field !py-2" type="password" autoComplete="new-password" placeholder="Mật khẩu mới (ít nhất 6 ký tự)" value={pw} onChange={(e) => setPw(e.target.value)} />
+        <button className="btn btn-primary" disabled={busy || pw.length < 6}>
+          Lưu mật khẩu
+        </button>
+      </form>
+    )
+
   if (st.state === 'signed-out')
     return (
       <div className="grid gap-3 py-3">
         <p className="text-[15px]">Đăng nhập để dữ liệu được lưu lên mây: đổi máy hay lỡ xoá app vẫn còn nguyên, điện thoại với laptop dùng chung được.</p>
-        {!sent ? (
-          <form
-            className="flex gap-2"
-            onSubmit={(e) => {
-              e.preventDefault()
-              act(async () => {
-                await sendEmailCode(email.trim())
-                setSent(true)
-              }, 'Em gửi mã vào email rồi nè 📮')
-            }}
-          >
-            <input
-              className="field flex-1 !py-2"
-              type="email"
-              inputMode="email"
-              autoComplete="email"
-              placeholder="Email của mình"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-            />
-            <button className="btn btn-primary !px-4 !py-2" disabled={busy || !/\S+@\S+\.\S+/.test(email)}>
-              Gửi mã
+        {waitConfirm ? (
+          <div className="rounded-2xl bg-lilac-soft p-3 text-[15px]">
+            <p className="font-bold">Em gửi email xác nhận tới {email} rồi 📮</p>
+            <p className="mt-1 text-sm">
+              Mở email, bấm link xác nhận (mở ở đâu cũng được), rồi quay lại đây bấm <b>Đăng nhập</b> bằng email + mật khẩu vừa đặt nha.
+            </p>
+            <button
+              className="btn btn-primary mt-2 w-full !py-2 text-sm"
+              onClick={() => {
+                setWaitConfirm(false)
+                setMode('in')
+              }}
+            >
+              Mình xác nhận rồi, đăng nhập
             </button>
-          </form>
+          </div>
         ) : (
           <form
             className="grid gap-2"
             onSubmit={(e) => {
               e.preventDefault()
-              act(() => verifyEmailCode(email.trim(), code.trim()), 'Đăng nhập rồi nè 🐰☁️')
+              if (mode === 'in') act(() => signInEmail(email.trim(), pw), 'Đăng nhập rồi nè 🐰☁️')
+              else
+                act(async () => {
+                  const r = await signUpEmail(email.trim(), pw)
+                  if (r === 'confirm') setWaitConfirm(true)
+                  else toast('Tạo tài khoản xong rồi nè 🐰☁️')
+                })
             }}
           >
-            <p className="text-sm text-ink-soft">Mở email {email} lấy mã số rồi nhập vào đây nha.</p>
-            <div className="flex gap-2">
-              <input
-                className="field flex-1 !py-2 text-center font-mono text-lg tracking-[0.3em]"
-                inputMode="numeric"
-                autoComplete="one-time-code"
-                maxLength={10}
-                placeholder="••••••"
-                value={code}
-                onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))}
-              />
-              <button className="btn btn-primary !px-4 !py-2" disabled={busy || code.length < 6}>
-                Vào
-              </button>
+            <div className="flex rounded-full bg-pink-soft p-1 text-sm font-extrabold">
+              {(['in', 'up'] as const).map((m) => (
+                <button
+                  key={m}
+                  type="button"
+                  className={`flex-1 rounded-full py-1.5 ${mode === m ? 'bg-card-solid' : 'text-ink-soft'}`}
+                  onClick={() => setMode(m)}
+                >
+                  {m === 'in' ? 'Đăng nhập' : 'Tạo tài khoản'}
+                </button>
+              ))}
             </div>
-            <button type="button" className="text-sm font-bold text-ink-soft underline" onClick={() => setSent(false)}>
-              Đổi email / gửi lại mã
+            <input
+              className="field !py-2"
+              type="email"
+              inputMode="email"
+              autoComplete="email"
+              placeholder="Email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+            />
+            <input
+              className="field !py-2"
+              type="password"
+              autoComplete={mode === 'in' ? 'current-password' : 'new-password'}
+              placeholder={mode === 'in' ? 'Mật khẩu' : 'Đặt mật khẩu (ít nhất 6 ký tự)'}
+              value={pw}
+              onChange={(e) => setPw(e.target.value)}
+            />
+            <button className="btn btn-primary" disabled={busy || !/\S+@\S+\.\S+/.test(email) || pw.length < 6}>
+              {busy ? '…' : mode === 'in' ? 'Đăng nhập' : 'Tạo tài khoản'}
             </button>
+            {mode === 'in' && (
+              <button
+                type="button"
+                className="text-sm font-bold text-ink-soft underline"
+                disabled={busy || !/\S+@\S+\.\S+/.test(email)}
+                onClick={() => act(() => resetPassword(email.trim()), 'Em gửi link đặt lại mật khẩu vào email rồi nha 📮')}
+              >
+                Quên mật khẩu?
+              </button>
+            )}
           </form>
         )}
+        {GOOGLE && (
+          <>
         <div className="flex items-center gap-2 text-xs text-ink-soft">
           <span className="h-px flex-1 bg-line" />
           hoặc
@@ -98,8 +143,10 @@ export default function AccountSection() {
           <span className="font-black">G</span> Đăng nhập bằng Google
         </button>
         <p className="text-[12px] leading-snug text-ink-soft">
-          Trên iPhone, nếu app đã thêm ra màn hình chính thì nên dùng mã email: đăng nhập Google có thể mở sang Safari.
+          Trên iPhone, nếu app đã thêm ra màn hình chính thì nên dùng email + mật khẩu: đăng nhập Google có thể mở sang Safari.
         </p>
+          </>
+        )}
       </div>
     )
 
