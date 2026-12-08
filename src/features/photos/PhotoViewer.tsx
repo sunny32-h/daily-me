@@ -147,7 +147,7 @@ export default function PhotoViewer({
       <Confirm
         open={confirmDel}
         title="Xoá ảnh này nha?"
-        message="Xoá rồi là không lấy lại được đâu (trừ khi có trong file backup)."
+        message="Xoá rồi là không lấy lại được đâu, kể cả trên mây."
         okText="Xoá"
         danger
         onCancel={() => setConfirmDel(false)}

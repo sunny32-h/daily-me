@@ -12,13 +12,13 @@ import { EnergySheet, MoodSheet, SleepSheet } from './CheckInSheets'
 import AddTaskSheet from '../tasks/AddTaskSheet'
 import TaskList from './TaskList'
 import RandomDateCard from './RandomDateCard'
-import BackupNudge from './BackupNudge'
 import StepsInput from '../health/StepsInput'
 import PeriodTodayCard from '../period/PeriodTodayCard'
 import BillsDueCard from '../money/BillsDueCard'
 import { LetterTodayCard } from '../letters/LettersTab'
 import { PeopleTodayCard } from '../people/PeoplePage'
 import { SummaryTodayCard } from '../bong/SummaryTodayCard'
+import NewsTodayCard from '../news/NewsTodayCard'
 import { countDaysUsed, stageOf } from '../achievements/stats'
 import { HabitRow } from '../plan/HabitsTab'
 import { isScheduled, useHabitDone, useHabits, useHabitStreaks } from '../../db/habits'
@@ -120,8 +120,8 @@ export default function TodayPage({ settings }: { settings: Settings }) {
         </div>
       )}
 
-      <BackupNudge settings={settings} />
       <LetterTodayCard />
+      <NewsTodayCard />
       <PeopleTodayCard />
       <SummaryTodayCard />
       <PeriodTodayCard />

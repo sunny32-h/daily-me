@@ -37,6 +37,15 @@ Làm một lần, khoảng 10–15 phút. Mọi thứ đều miễn phí.
 Mở app → **Khác → Cài đặt → Tài khoản ☁️** → **Tạo tài khoản** (email + mật khẩu tự đặt) → bấm link xác nhận trong email → quay lại app bấm **Đăng nhập**.
 Máy mới thì ngay màn chào có nút "Mình có tài khoản rồi".
 
+## 6. Bật Bông AI (key Gemini của chủ app)
+Mọi người dùng app đều xài chung key của chủ app, nên key chỉ nằm trên máy chủ Supabase.
+1. Lấy key ở https://aistudio.google.com/apikey (thường bắt đầu bằng `AIza`).
+2. Supabase → **Edge Functions → Secrets** → **Add new secret**:
+   - Name: `GEMINI_API_KEY`, Value: dán key → **Save**.
+   - (Tuỳ chọn) `DAILY_LIMIT` = số lượt mỗi người mỗi ngày, mặc định 60.
+3. Hàm `bong-ai` (code ở `supabase/functions/bong-ai/index.ts`) đã được deploy, tắt "Verify JWT" vì hàm tự kiểm tra đăng nhập.
+4. Đổi key: chỉ cần sửa secret, không cần build lại app.
+
 ## Cần biết
 - Email của gói miễn phí chỉ gửi được vài email mỗi giờ (xác nhận, quên mật khẩu). Đăng nhập một lần là app nhớ luôn.
 - Gói miễn phí: 500MB dữ liệu + 1GB ảnh. Bỏ không dùng 7 ngày thì dự án tạm ngủ, vào supabase.com bấm **Restore** là chạy lại, không mất gì.

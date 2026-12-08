@@ -31,6 +31,7 @@ const PeoplePage = lazy(() => import('./features/people/PeoplePage'))
 const AchievementsPage = lazy(() => import('./features/achievements/AchievementsPage'))
 const ChatPage = lazy(() => import('./features/bong/ChatPage'))
 const SummaryPage = lazy(() => import('./features/bong/SummaryPage'))
+const NewsPage = lazy(() => import('./features/news/NewsPage'))
 
 export default function App() {
   const settings = useSettings()
@@ -80,6 +81,7 @@ export default function App() {
           <Route path="/thanh-tich" element={<AchievementsPage />} />
           <Route path="/bong" element={<ChatPage />} />
           <Route path="/tong-ket" element={<SummaryPage />} />
+          <Route path="/tin-tuc" element={<NewsPage />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
         </Suspense>

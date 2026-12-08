@@ -21,7 +21,7 @@ export default function AccountSection() {
   if (!cloudReady)
     return (
       <p className="py-3 text-[15px] text-ink-soft">
-        ☁️ Đăng nhập & lưu lên mây sẽ bật khi app được nối với Supabase. Giờ dữ liệu vẫn nằm an toàn trong máy, nhớ backup nha.
+        ☁️ Đăng nhập & lưu lên mây sẽ bật khi app được nối với Supabase. Giờ dữ liệu vẫn nằm an toàn trong máy.
       </p>
     )
 
@@ -196,7 +196,7 @@ export default function AccountSection() {
         title={choice === 'cloud' ? 'Lấy dữ liệu trên mây?' : 'Dùng dữ liệu máy này?'}
         message={
           choice === 'cloud'
-            ? 'Dữ liệu đang có trên máy này sẽ được thay bằng dữ liệu trên mây. Muốn chắc ăn thì xuất backup máy này trước nha.'
+            ? 'Dữ liệu đang có trên máy này sẽ được thay bằng dữ liệu trên mây.'
             : 'Dữ liệu trên mây sẽ được thay bằng dữ liệu của máy này. Máy khác đồng bộ lại cũng sẽ thấy giống máy này.'
         }
         okText="Đồng ý"

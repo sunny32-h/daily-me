@@ -22,6 +22,10 @@ export interface Settings {
   birthday: string | null
   /** Bông AI được xem những loại dữ liệu nào (kinh nguyệt & ảnh mặc định tắt) */
   aiShare: AiShare
+  /** Các mảng tin của Bản tin sáng */
+  newsTopics: string[]
+  /** Mã cổ phiếu theo dõi (FPT, VNM…) */
+  stockWatch: string[]
 }
 
 export interface AiShare {
@@ -48,6 +52,8 @@ export const DEFAULT_AI_SHARE: AiShare = {
 
 export const DEFAULT_MOOD_TAGS = ['Học tập', 'Công việc', 'Tình cảm', 'Sức khoẻ', 'Tiền bạc']
 
+export const NEWS_TOPICS = ['Thời sự Việt Nam', 'Kinh tế & thị trường', 'Thế giới', 'Du lịch', 'Công nghệ & giải trí']
+
 export const DEFAULT_SETTINGS: Settings = {
   onboarded: false,
   name: '',
@@ -62,6 +68,8 @@ export const DEFAULT_SETTINGS: Settings = {
   moneyCategories: ['Ăn uống', 'Cafe', 'Đi lại', 'Mua sắm', 'Học tập', 'Giải trí', 'Khác'],
   birthday: null,
   aiShare: DEFAULT_AI_SHARE,
+  newsTopics: NEWS_TOPICS,
+  stockWatch: [],
 }
 
 export async function loadSettings(): Promise<Settings> {

@@ -5,11 +5,11 @@
 App cá nhân để theo dõi và chăm sóc bản thân, có bé thỏ **Bông** đi cùng. Chạy trên điện thoại như một app (PWA), không có server, không đăng nhập. **Mọi dữ liệu chỉ nằm trên máy.**
 
 > Trạng thái: **Đợt 5 — Bông AI** xong (cả 5 đợt đã xong).
-> - Đợt 1: onboarding, theme sáng/tối, màn Hôm nay, nhật ký tâm trạng, backup.
+> - Đợt 1: onboarding, theme sáng/tối, màn Hôm nay, nhật ký tâm trạng.
 > - Đợt 2: nhật ký ảnh (lưới/lịch/story), lịch ngày/tuần/tháng, việc, thói quen + chuỗi 🔥, nhắc nhở tăng dần, chia nhỏ việc bị dời, Inbox, "Đã làm được".
 > - Đợt 3: sức khoẻ + biểu đồ tuần, bước chân qua Phím tắt, screen time, gym, kinh nguyệt (dự đoán), body diary, sổ tiền (ngân sách, khoản cố định, heo đất, thống kê), học tập (TKB, deadline, GPA, Pomodoro). Bỏ mã PIN theo ý chủ app.
 > - Đợt 4: sách/phim, mục tiêu năm, wish jar + bucket list, người quen + nhắc sinh nhật, bản đồ ký ức, thư gửi tương lai, Bông lớn lên theo số ngày dùng, 19 huy hiệu.
-> - Đợt 5: Bông AI (Gemini, key tự dán trong Cài đặt): chat 3 chế độ (Tâm sự / Phân tích / Lên kế hoạch, thêm việc thẳng vào lịch), Bông đọc nhật ký, Bông đoán loại Inbox, Tổng kết tuần/tháng/năm + thư của Bông, tự tìm quy luật trong dữ liệu, Reset tháng.
+> - Đợt 5: Bông AI (Gemini, chạy qua máy chủ Supabase, cần đăng nhập): chat 3 chế độ (Tâm sự / Phân tích / Lên kế hoạch, thêm việc thẳng vào lịch), Bông đọc nhật ký, Bông đoán loại Inbox, Tổng kết tuần/tháng/năm + thư của Bông, tự tìm quy luật trong dữ liệu, Reset tháng.
 > - Thêm: Bông AI tự nói theo dữ liệu ở Hôm nay, Tiền, Sức khoẻ, Kinh nguyệt, Thói quen, Học tập, Gym (1 lần/ngày mỗi trang). Đăng nhập + lưu lên mây bằng Supabase (cách nối: xem [SUPABASE.md](SUPABASE.md)).
 
 ---
@@ -51,12 +51,15 @@ Cài lên iPhone: mở link bằng **Safari** → nút **Chia sẻ** → **Thêm
 
 ---
 
-## Dữ liệu & backup
+## Dữ liệu & đăng nhập
 
-- Dữ liệu lưu trong IndexedDB của trình duyệt. **Điện thoại và laptop là 2 kho riêng**, không tự đồng bộ.
-- Vào **Khác → Cài đặt → Backup → Xuất .zip** để lưu một bản (trên iPhone chọn “Lưu vào Tệp”). File gồm `data.json` + thư mục `photos/`.
-- Nhập lại bằng **Nhập .zip** (dữ liệu hiện tại sẽ bị thay thế, app hỏi lại trước).
-- Xoá app khỏi màn hình chính = mất dữ liệu trên máy đó. Nhớ backup!
+- Dữ liệu lưu ngay trong máy (IndexedDB), nên không có mạng vẫn dùng được.
+- Đăng nhập (**Khác → Cài đặt → Tài khoản ☁️**) thì dữ liệu và ảnh tự lưu lên mây (Supabase) và đồng bộ giữa điện thoại với laptop. Cách cài: xem [SUPABASE.md](SUPABASE.md).
+- Chưa đăng nhập mà xoá app khỏi màn hình chính thì mất dữ liệu trên máy đó.
+
+## Tin tức & chứng khoán
+- **Khác → 📰 Tin tức & chứng khoán**, và một thẻ trên màn Hôm nay. Mỗi sáng (sau 5h) Bông tự tóm tắt tin theo chủ đề mình chọn, kèm nguồn.
+- Chứng khoán: VN-Index, HNX và các mã mình tự thêm. Chỉ để tham khảo, Bông không khuyên mua bán.
 
 ## Giới hạn đã biết
 - Không có widget màn hình chính.
@@ -64,7 +67,7 @@ Cài lên iPhone: mở link bằng **Safari** → nút **Chia sẻ** → **Thêm
 - Ảnh được thu nhỏ còn tối đa 1600px để đỡ tốn bộ nhớ máy.
 - Bước chân phải qua Phím tắt iPhone; screen time nhập tay. Phím tắt "Mở URL" sẽ mở bằng Safari — mà Safari và app trên màn hình chính là 2 kho dữ liệu riêng, nên với app trên màn hình chính hãy dùng cách "Sao chép vào bảng tạm" rồi bấm "Dán số bước" trong app (xem Khác → Sức khoẻ → Kết nối bước chân).
 - Bản đồ cần mạng để tải nền bản đồ (OpenStreetMap). Ảnh và ghim vẫn lưu trong máy.
-- Bông AI cần mạng và một Gemini API key (lấy miễn phí ở Google AI Studio), dán trong **Cài đặt → Bông AI**. Key chỉ lưu trên máy đó, không vào code, không vào file backup — đổi máy thì dán lại. Chỉ khi mình hỏi Bông, dữ liệu được bật mới gửi tới Google; kinh nguyệt và ảnh mặc định tắt. Key miễn phí có giới hạn số lần hỏi mỗi ngày.
+- Bông AI cần mạng và cần đăng nhập. Key Gemini nằm trong Secrets của Supabase (không ở trong code hay GitHub), app gọi qua hàm `bong-ai`. Mỗi tài khoản được 60 lượt mỗi ngày. Chỉ dữ liệu được bật mới gửi tới Google; kinh nguyệt và ảnh mặc định tắt.
 
 ---
 
@@ -79,7 +82,7 @@ Bông hiện được vẽ bằng SVG. Thả ảnh PNG vào `src/assets/bong/` v
 | Thư mục | Nội dung |
 |---|---|
 | `src/db/` | Cơ sở dữ liệu (Dexie): bảng, cài đặt, ngày, việc |
-| `src/lib/` | Giọng nói của Bông, ngày giờ, mood, backup, theme |
+| `src/lib/` | Giọng nói của Bông, ngày giờ, mood, theme |
 | `src/components/` | Bông, thanh điều hướng, bảng trượt, icon |
 | `src/features/today` | Màn Hôm nay, check-in, chế độ nhẹ nhàng, random date |
 | `src/features/journal` | Nhật ký tâm trạng, lịch mood |

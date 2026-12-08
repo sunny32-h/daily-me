@@ -9,7 +9,6 @@ import { useSyncExternalStore } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import type { Table, Transaction } from 'dexie'
 import { db } from '../db/db'
-import { getKey, setKey } from '../lib/ai'
 import { cloudReady, sb } from './supabase'
 
 const OUTBOX = 'dm-outbox'
@@ -174,16 +173,6 @@ async function push(uid: string) {
     chunk.forEach((c) => now.delete(c))
     writeOutbox(now)
   }
-
-  // Gemini key đi theo tài khoản (chỉ chủ tài khoản đọc được)
-  const k = getKey()
-  if ((localStorage.getItem(SECRET_PUSHED) ?? '') !== k) {
-    const { error } = await sb()
-      .from('records')
-      .upsert({ user_id: uid, tbl: '_secret', key: 'gemini', data: k ? { k } : null, deleted: !k }, { onConflict: 'user_id,tbl,key' })
-    if (error) throw new Error(error.message)
-    localStorage.setItem(SECRET_PUSHED, k)
-  }
 }
 
 /* ---------------- Kéo về ---------------- */
@@ -223,12 +212,7 @@ async function apply(recs: Rec[]) {
       pushedAt.delete(id)
       continue
     }
-    if (rec.tbl === '_secret') {
-      const k = (rec.data?.k as string | undefined) ?? ''
-      if (k !== getKey()) setKey(k)
-      localStorage.setItem(SECRET_PUSHED, k)
-      continue
-    }
+    if (rec.tbl === '_secret') continue
     if (pending.has(id)) continue // máy này đang có bản sửa mới hơn chưa gửi
     let table: Table
     try {

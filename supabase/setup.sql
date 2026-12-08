@@ -50,3 +50,25 @@ create policy "photos_owner_update" on storage.objects for update to authenticat
   using (bucket_id = 'photos' and (storage.foldername(name))[1] = (select auth.uid())::text);
 create policy "photos_owner_delete" on storage.objects for delete to authenticated
   using (bucket_id = 'photos' and (storage.foldername(name))[1] = (select auth.uid())::text);
+
+-- Đếm lượt hỏi Bông AI mỗi người mỗi ngày (giờ Việt Nam)
+create table if not exists public.ai_usage (
+  user_id uuid not null references auth.users (id) on delete cascade,
+  day date not null,
+  n int not null default 0,
+  primary key (user_id, day)
+);
+alter table public.ai_usage enable row level security;
+drop policy if exists "ai_usage_read_own" on public.ai_usage;
+create policy "ai_usage_read_own" on public.ai_usage for select to authenticated
+  using ((select auth.uid()) = user_id);
+
+create or replace function public.ai_hit() returns int
+language sql security definer set search_path = public as $$
+  insert into public.ai_usage (user_id, day, n)
+  values (auth.uid(), (now() at time zone 'Asia/Ho_Chi_Minh')::date, 1)
+  on conflict (user_id, day) do update set n = public.ai_usage.n + 1
+  returning n;
+$$;
+revoke execute on function public.ai_hit() from public, anon;
+grant execute on function public.ai_hit() to authenticated;

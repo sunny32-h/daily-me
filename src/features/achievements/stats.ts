@@ -106,7 +106,7 @@ export async function computeStats(): Promise<Stats> {
     budgetOkMonths,
     bestHabit,
     tasksDone: tasks,
-    backup: settings.lastBackupAt ? 1 : 0,
+    backup: settings.lastBackupAt || localStorage.getItem('dm-sync-user') ? 1 : 0,
     periodsLogged: periods,
   }
 }
@@ -138,7 +138,7 @@ export const BADGES: BadgeDef[] = [
   { id: 'tasks-50', icon: '✅', name: '50 việc xong', desc: 'Hoàn thành 50 việc', key: 'tasksDone', target: 50 },
   { id: 'wish-1', icon: '🌟', name: 'Ước gì được nấy', desc: 'Một điều ước thành sự thật', key: 'wishesDone', target: 1 },
   { id: 'letter-1', icon: '💌', name: 'Gửi tương lai', desc: 'Viết lá thư đầu tiên', key: 'letters', target: 1 },
-  { id: 'backup-1', icon: '💾', name: 'Cẩn thận ghê', desc: 'Backup dữ liệu lần đầu', key: 'backup', target: 1 },
+  { id: 'backup-1', icon: '☁️', name: 'Lên mây', desc: 'Đăng nhập để lưu dữ liệu lên mây', key: 'backup', target: 1 },
   { id: 'days-100', icon: '👑', name: '100 ngày bên nhau', desc: 'Dùng Daily Me 100 ngày', key: 'daysUsed', target: 100 },
 ]
 

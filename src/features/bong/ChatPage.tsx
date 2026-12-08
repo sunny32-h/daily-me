@@ -81,9 +81,9 @@ export default function ChatPage() {
       {!has ? (
         <div className="card mt-4 flex flex-col items-center px-6 py-7 text-center">
           <Bong pose="thinking" size={96} />
-          <p className="mt-3 font-extrabold">Em cần một chiếc chìa khoá 🔑</p>
+          <p className="mt-3 font-extrabold">Đăng nhập là mình nói chuyện được nè 🔑</p>
           <p className="mt-1 text-sm text-ink-soft">
-            Dán Gemini API key trong Cài đặt là em nói chuyện với {v.p} được liền nè.
+            {v.P} đăng nhập ở Cài đặt → Tài khoản là em trò chuyện với {v.p} được liền, không cần cài gì thêm.
           </p>
           <Link to="/cai-dat" className="btn btn-primary mt-4">
             Mở Cài đặt

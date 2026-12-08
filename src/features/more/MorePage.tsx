@@ -28,6 +28,7 @@ const groups: { title: string; tiles: Tile[] }[] = [
       { icon: '📚', label: 'Sách/Phim', to: '/sach-phim' },
       { icon: '🫙', label: 'Mục tiêu & Wish jar', to: '/muc-tieu' },
       { icon: '🎂', label: 'Người quen', to: '/nguoi-quen' },
+      { icon: '📰', label: 'Tin tức & chứng khoán', to: '/tin-tuc' },
     ],
   },
   {

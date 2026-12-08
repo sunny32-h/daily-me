@@ -1,22 +1,19 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import { format } from 'date-fns'
 import { setSetting, type NagLevel, type Pronoun, type Settings, type ThemeMode } from '../../db/settings'
-import { Confirm, PageTitle, toast } from '../../components/ui'
+import { Confirm, PageTitle } from '../../components/ui'
 import { IconBack } from '../../components/icons'
 import { nagLine, voiceOf } from '../../lib/bong'
 import AiSettings from '../bong/AiSettings'
 import AccountSection from '../../sync/AccountSection'
-import { BackupError, downloadBlob, exportZip, fmtBytes, importZip, storageUsage, wipeAll } from '../../lib/backup'
+import { wipeAll } from '../../lib/backup'
 
 export default function SettingsPage({ settings }: { settings: Settings }) {
   const nav = useNavigate()
   const [sp] = useSearchParams()
-  const backupRef = useRef<HTMLElement>(null)
   const v = voiceOf(settings)
 
   useEffect(() => {
-    if (sp.get('muc') === 'backup') backupRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }, [sp])
 
   return (
@@ -77,9 +74,6 @@ export default function SettingsPage({ settings }: { settings: Settings }) {
       </Section>
 
 
-      <section ref={backupRef} className="scroll-mt-4">
-        <BackupSection settings={settings} />
-      </section>
 
       <Section title="Tài khoản ☁️">
         <AccountSection />
@@ -95,7 +89,6 @@ export default function SettingsPage({ settings }: { settings: Settings }) {
             <b className="text-ink">Chưa đăng nhập thì dữ liệu chỉ nằm trên máy này.</b> Đăng nhập ở mục Tài khoản để lưu lên mây
             và dùng chung nhiều máy.
           </li>
-          <li>Dù có lưu lên mây, thỉnh thoảng xuất backup vẫn là thói quen tốt nha.</li>
           <li>Nhắc nhở chỉ hiện khi mở app. Không có widget màn hình chính.</li>
           <li>Bước chân lấy qua Phím tắt iPhone; screen time nhập tay. Bản đồ cần mạng.</li>
         </ul>
@@ -105,103 +98,6 @@ export default function SettingsPage({ settings }: { settings: Settings }) {
 
       <p className="mt-6 text-center font-hand text-lg text-ink-soft">Daily Me · little steps, big changes ♡</p>
     </div>
-  )
-}
-
-/* ---------------- Backup ---------------- */
-function BackupSection({ settings }: { settings: Settings }) {
-  const [usage, setUsage] = useState<Awaited<ReturnType<typeof storageUsage>>>(null)
-  const [busy, setBusy] = useState(false)
-  const [pending, setPending] = useState<File | null>(null)
-  const fileRef = useRef<HTMLInputElement>(null)
-  const v = voiceOf(settings)
-
-  useEffect(() => {
-    storageUsage().then(setUsage)
-  }, [busy])
-
-  return (
-    <Section title="Backup">
-      <p className="pt-3 text-[15px] text-ink-soft">
-        {settings.lastBackupAt
-          ? `Lần backup gần nhất: ${format(settings.lastBackupAt, 'HH:mm dd/MM/yyyy')}`
-          : `${v.P} chưa backup lần nào nè. Làm một bản cho chắc nha 📦`}
-      </p>
-      {usage && (
-        <p className="pt-1 text-[15px] text-ink-soft">
-          Đang dùng {fmtBytes(usage.used)} trên máy{usage.persisted ? ' · đã được giữ lâu dài ✓' : ''}
-        </p>
-      )}
-      <div className="grid grid-cols-2 gap-3 py-3">
-        <button
-          className="btn btn-primary"
-          disabled={busy}
-          onClick={async () => {
-            setBusy(true)
-            try {
-              const { blob, filename } = await exportZip()
-              const r = await downloadBlob(blob, filename)
-              if (r !== 'cancelled') {
-                await setSetting('lastBackupAt', Date.now())
-                toast('Xuất backup xong rồi nè 📦')
-              }
-            } catch (e) {
-              console.warn(e)
-              toast('Em xuất chưa được, thử lại nha 🥺')
-            } finally {
-              setBusy(false)
-            }
-          }}
-        >
-          {busy ? 'Đang gói…' : '⬇️ Xuất .zip'}
-        </button>
-        <button className="btn btn-soft" disabled={busy} onClick={() => fileRef.current?.click()}>
-          ⬆️ Nhập .zip
-        </button>
-        <input
-          ref={fileRef}
-          type="file"
-          accept=".zip,application/zip"
-          className="hidden"
-          onChange={(e) => {
-            const f = e.target.files?.[0]
-            if (f) setPending(f)
-            e.target.value = ''
-          }}
-        />
-      </div>
-      <p className="pb-3 text-sm text-ink-soft">
-        Trên iPhone, bấm Xuất rồi chọn “Lưu vào Tệp” để cất vào iCloud Drive hoặc máy.
-      </p>
-      <Confirm
-        open={!!pending}
-        title="Nhập backup này?"
-        message={
-          <>
-            Toàn bộ dữ liệu hiện tại trên máy sẽ bị <b>thay bằng</b> dữ liệu trong file
-            <br />
-            <span className="text-sm">{pending?.name}</span>
-          </>
-        }
-        okText="Ghi đè"
-        danger
-        onCancel={() => setPending(null)}
-        onOk={async () => {
-          const f = pending!
-          setPending(null)
-          setBusy(true)
-          try {
-            await importZip(f)
-            toast('Khôi phục xong rồi nè ♡')
-          } catch (e) {
-            toast(e instanceof BackupError ? e.message : 'Em đọc file chưa được, thử lại nha 🥺')
-            console.warn(e)
-          } finally {
-            setBusy(false)
-          }
-        }}
-      />
-    </Section>
   )
 }
 
@@ -216,7 +112,7 @@ function DangerSection() {
       <Confirm
         open={step === 1}
         title="Xoá hết thật hả?"
-        message="Nhật ký, việc, mood… trên máy này sẽ mất hết. Nếu chưa backup thì không lấy lại được đâu."
+        message="Nhật ký, việc, mood… trên máy này sẽ mất hết. Nếu đã đăng nhập thì dữ liệu trên mây vẫn còn, đăng nhập lại là lấy về được. Chưa đăng nhập thì mất luôn đó."
         okText="Tiếp tục"
         danger
         onCancel={() => setStep(0)}
