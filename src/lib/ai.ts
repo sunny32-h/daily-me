@@ -10,7 +10,6 @@ import { useSyncStatus } from '../sync/sync'
 export const MODEL_CHAIN = [
   'gemini-4-argon',
   'gemini-4-neon',
-  'gemini-4-carbon',
   'gemini-4-hydrogen',
   'gemini-3.8-flash',
   'gemini-flash-latest',
@@ -65,18 +64,15 @@ function friendly(status: number, body: string): string {
   return `Em chưa trả lời được (mã ${status}). Thử lại sau xíu nha`
 }
 
-/** path: 'models?…' (danh sách model) hoặc 'models/<tên>:generateContent' */
-async function request(path: string, init?: RequestInit) {
+/** Gửi 1 yêu cầu tới máy chủ "bong-ai" (kèm token đăng nhập). */
+async function proxy(payload: unknown): Promise<Response> {
   if (!cloudReady) throw new AiError('Bông AI chưa được bật trên bản này nha 🔧')
   if (!navigator.onLine) throw new AiError('Máy đang không có mạng, có mạng em mới nói chuyện được nha 📶')
   const { data } = await sb().auth.getSession()
   const token = data.session?.access_token
   if (!token) throw new AiError('Đăng nhập ở Cài đặt → Tài khoản là em nói chuyện được liền nè 🔑')
-  const m = path.match(/^models\/([^:]+):generateContent/)
-  const payload = m ? { action: 'generate', model: m[1], body: JSON.parse(String(init?.body ?? '{}')) } : { action: 'models' }
-  let res: Response
   try {
-    res = await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/bong-ai`, {
+    return await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/bong-ai`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -88,10 +84,24 @@ async function request(path: string, init?: RequestInit) {
   } catch {
     throw new AiError('Không kết nối được tới máy chủ. Kiểm tra mạng giúp em nha 📶')
   }
+}
+
+/** Nhờ máy chủ lấy giùm 1 trang (bản tin VnExpress, giá chứng khoán VNDirect). */
+export async function fetchFeed(url: string): Promise<string> {
+  const res = await proxy({ action: 'feed', url })
+  if (!res.ok) throw new AiError(`Em chưa lấy được tin (mã ${res.status}), lát thử lại nha`)
+  return res.text()
+}
+
+/** path: 'models?…' (danh sách model) hoặc 'models/<tên>:generateContent' */
+async function request(path: string, init?: RequestInit) {
+  const m = path.match(/^models\/([^:]+):generateContent/)
+  const payload = m ? { action: 'generate', model: m[1], body: JSON.parse(String(init?.body ?? '{}')) } : { action: 'models' }
+  const res = await proxy(payload)
   if (!res.ok) {
     const text = await res.text().catch(() => '')
     const google = res.status === 429 && !text.includes('"limit"')
-    // Hết lượt của app → nghỉ 15 phút. Google bắt Pro nghỉ thì để generate() đổi qua Flash.
+    // Hết lượt của app → nghỉ 15 phút. Google bắt model nghỉ thì để generate() đổi model khác.
     if (res.status === 429 && !google) localStorage.setItem('dm-ai-cooldown', String(Date.now() + 15 * 60_000))
     throw Object.assign(new AiError(friendly(res.status, text)), { status: res.status, google })
   }

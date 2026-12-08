@@ -7,6 +7,8 @@ const BASE = 'https://generativelanguage.googleapis.com/v1beta'
 const KEY = Deno.env.get('GEMINI_API_KEY') ?? ''
 const LIMIT = Number(Deno.env.get('DAILY_LIMIT') ?? 0) // 0 = không giới hạn
 
+const FEED_HOSTS = ['vnexpress.net', 'dchart-api.vndirect.com.vn']
+
 const cors = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
@@ -37,7 +39,19 @@ Deno.serve(async (req) => {
   }
 
   let res: Response
-  if (payload.action === 'models') {
+  if (payload.action === 'feed') {
+    // Lấy bản tin báo / giá chứng khoán giùm app (chỉ các trang trong danh sách, không tốn lượt AI)
+    let u: URL
+    try {
+      u = new URL(String((payload as { url?: string }).url ?? ''))
+    } catch {
+      return json({ error: 'bad-url' }, 400)
+    }
+    if (u.protocol !== 'https:' || !FEED_HOSTS.includes(u.hostname)) return json({ error: 'host' }, 400)
+    const r = await fetch(u, { headers: { 'User-Agent': 'Mozilla/5.0 (DailyMe)' }, redirect: 'follow' })
+    const body = (await r.text()).slice(0, 600_000)
+    return new Response(body, { status: r.status, headers: { ...cors, 'Content-Type': 'text/plain; charset=utf-8' } })
+  } else if (payload.action === 'models') {
     res = await fetch(`${BASE}/models?pageSize=200`, { headers: { 'x-goog-api-key': KEY } })
   } else {
     const model = String(payload.model ?? '')

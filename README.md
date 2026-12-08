@@ -58,8 +58,9 @@ Cài lên iPhone: mở link bằng **Safari** → nút **Chia sẻ** → **Thêm
 - Chưa đăng nhập mà xoá app khỏi màn hình chính thì mất dữ liệu trên máy đó.
 
 ## Tin tức & chứng khoán
-- **Khác → 📰 Tin tức & chứng khoán**, và một thẻ trên màn Hôm nay. Mỗi sáng (sau 5h) Bông tự tóm tắt tin theo chủ đề mình chọn, kèm nguồn.
-- Chứng khoán: VN-Index, HNX và các mã mình tự thêm. Chỉ để tham khảo, Bông không khuyên mua bán.
+- **Khác → 📰 Tin tức & chứng khoán**, và một thẻ trên màn Hôm nay. Mỗi sáng (sau 5h) máy chủ lấy tin mới từ các chuyên mục RSS của VnExpress, Bông (Gemini) đọc rồi tóm tắt; bấm vào nguồn để mở bài gốc.
+- Chứng khoán: VN-Index, HNX và các mã mình tự thêm, giá đóng cửa theo ngày lấy từ VNDirect (số thật, không qua AI). Chỉ để tham khảo, Bông không khuyên mua bán.
+- Máy chủ chỉ lấy giùm từ 2 trang này (danh sách `FEED_HOSTS` trong `supabase/functions/bong-ai/index.ts`).
 
 ## Giới hạn đã biết
 - Không có widget màn hình chính.
@@ -67,7 +68,7 @@ Cài lên iPhone: mở link bằng **Safari** → nút **Chia sẻ** → **Thêm
 - Ảnh được thu nhỏ còn tối đa 1600px để đỡ tốn bộ nhớ máy.
 - Bước chân phải qua Phím tắt iPhone; screen time nhập tay. Phím tắt "Mở URL" sẽ mở bằng Safari — mà Safari và app trên màn hình chính là 2 kho dữ liệu riêng, nên với app trên màn hình chính hãy dùng cách "Sao chép vào bảng tạm" rồi bấm "Dán số bước" trong app (xem Khác → Sức khoẻ → Kết nối bước chân).
 - Bản đồ cần mạng để tải nền bản đồ (OpenStreetMap). Ảnh và ghim vẫn lưu trong máy.
-- Bông AI cần mạng và cần đăng nhập. Key Gemini nằm trong Secrets của Supabase (không ở trong code hay GitHub), app gọi qua hàm `bong-ai`. Bông thử lần lượt Gemini 4 Argon → Neon → Carbon → Hydrogen → 3.8 Flash (danh sách `MODEL_CHAIN` trong `src/lib/ai.ts`); model nào hết lượt thì bỏ qua tới hôm sau. Không giới hạn lượt. Chỉ dữ liệu được bật mới gửi tới Google; kinh nguyệt và ảnh mặc định tắt.
+- Bông AI cần mạng và cần đăng nhập. Key Gemini nằm trong Secrets của Supabase (không ở trong code hay GitHub), app gọi qua hàm `bong-ai`. Bông thử lần lượt Gemini 4 Argon → Neon → Hydrogen → 3.8 Flash (danh sách `MODEL_CHAIN` trong `src/lib/ai.ts`); model nào hết lượt thì bỏ qua tới hôm sau. Không giới hạn lượt. Chỉ dữ liệu được bật mới gửi tới Google; kinh nguyệt và ảnh mặc định tắt.
 
 ---
 

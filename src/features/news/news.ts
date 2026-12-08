@@ -1,7 +1,7 @@
-/** Bản tin sáng + chứng khoán: Bông dùng Gemini tra Google rồi tóm tắt. Lưu lại cả ngày để đỡ tốn lượt. */
+/** Bản tin sáng + chứng khoán: máy chủ lấy tin VnExpress + giá VNDirect, Bông (Gemini) đọc rồi tóm tắt. Lưu lại để đỡ tốn lượt. */
 import { useSyncExternalStore } from 'react'
 import { loadSettings } from '../../db/settings'
-import { askWithSearch, parseJson, type Source } from '../../lib/ai'
+import { ask, fetchFeed, parseJson, type Source } from '../../lib/ai'
 import { voiceOf } from '../../lib/bong'
 import { prettyDate, todayKey } from '../../lib/date'
 
@@ -9,6 +9,7 @@ export interface NewsItem {
   title: string
   summary: string
   source?: string
+  link?: string
 }
 export interface News {
   greeting?: string
@@ -59,23 +60,72 @@ function sweep() {
   for (const k of Object.keys(localStorage)) if (k.startsWith('dm-news-') && k !== NEWS_KEY()) localStorage.removeItem(k)
 }
 
+/* ---- Tin: mỗi mảng lấy từ chuyên mục RSS của VnExpress ---- */
+const FEEDS: Record<string, string[]> = {
+  'Thời sự Việt Nam': ['thoi-su'],
+  'Kinh tế & thị trường': ['kinh-doanh'],
+  'Thế giới': ['the-gioi'],
+  'Du lịch': ['du-lich'],
+  'Công nghệ & giải trí': ['khoa-hoc-cong-nghe', 'giai-tri'],
+}
+interface RawItem {
+  title: string
+  desc: string
+  link: string
+  at: number
+}
+async function readFeed(slug: string, take: number): Promise<RawItem[]> {
+  const xml = await fetchFeed(`https://vnexpress.net/rss/${slug}.rss`)
+  const doc = new DOMParser().parseFromString(xml, 'text/xml')
+  const strip = (h: string) => new DOMParser().parseFromString(h, 'text/html').body.textContent?.trim() ?? ''
+  return [...doc.querySelectorAll('item')]
+    .map((it) => ({
+      title: it.querySelector('title')?.textContent?.trim() ?? '',
+      desc: strip(it.querySelector('description')?.textContent ?? ''),
+      link: it.querySelector('link')?.textContent?.trim() ?? '',
+      at: Date.parse(it.querySelector('pubDate')?.textContent ?? '') || 0,
+    }))
+    .filter((x) => x.title && x.link)
+    .sort((x, y) => y.at - x.at)
+    .slice(0, take)
+}
+
 let newsRun: Promise<News> | null = null
 export function fetchNews(): Promise<News> {
   newsRun ??= (async () => {
     try {
       const s = await loadSettings()
       const v = voiceOf(s)
-      const sys = `Em là Bông, cô thỏ nhỏ trong app Daily Me, xưng "em", gọi người dùng là "${v.you}".
-Nhiệm vụ: soạn BẢN TIN BUỔI SÁNG ngày ${prettyDate(todayKey())} bằng tiếng Việt. Dùng Google Search để lấy tin MỚI NHẤT (trong khoảng 24–48 giờ qua), ưu tiên báo Việt Nam uy tín.
-Mảng tin: ${s.newsTopics.join(', ')}.
-Mỗi mảng 2–3 tin quan trọng nhất. Mỗi tin: tiêu đề ngắn gọn + tóm tắt 1–2 câu trung lập, dễ hiểu + tên báo nguồn.
-Không bịa tin; không chắc thì bỏ. Không đưa tin quá ghê rợn chi tiết.
-Chỉ trả về đúng một khối JSON (không viết gì thêm):
-{"greeting":"1 câu chào buổi sáng dễ thương của Bông","sections":[{"topic":"tên mảng","items":[{"title":"...","summary":"...","source":"VnExpress"}]}]}`
-      const { text, sources } = await askWithSearch(sys, 'Bông soạn bản tin sáng nay cho mình nha')
-      const j = parseJson<Omit<News, 'sources' | 'at'>>(text)
-      if (!j?.sections?.length) throw new Error('Em đọc tin chưa ra, thử lại xíu nha 🥺')
-      const news: News = { ...j, sources: sources.slice(0, 12), at: Date.now() }
+      const topics = s.newsTopics.filter((t) => FEEDS[t])
+      const raw = await Promise.all(
+        topics.map(async (t) => ({ topic: t, items: (await Promise.all(FEEDS[t].map((f) => readFeed(f, 10).catch(() => [])))).flat() })),
+      )
+      const all: RawItem[] = []
+      const listing = raw
+        .map((r) => `## ${r.topic}\n` + r.items.map((it) => `[${all.push(it) - 1}] ${it.title} — ${it.desc.slice(0, 220)}`).join('\n'))
+        .join('\n\n')
+      if (!all.length) throw new Error('Em chưa lấy được tin, lát thử lại nha 🥺')
+
+      let j: { greeting?: string; sections?: { topic: string; items: { id: number; title: string; summary: string }[] }[] } | null = null
+      try {
+        const sys = `Em là Bông, cô thỏ nhỏ trong app Daily Me, xưng "em", gọi người dùng là "${v.you}".
+Soạn BẢN TIN BUỔI SÁNG ngày ${prettyDate(todayKey())} từ danh sách tin VnExpress bên dưới (mỗi tin có số [id]).
+Mỗi mảng chọn 2–3 tin quan trọng, hữu ích nhất. Mỗi tin: tiêu đề ngắn gọn + tóm tắt 1–2 câu trung lập, dễ hiểu, CHỈ dựa vào nội dung được đưa, không thêm chi tiết.
+Bỏ qua tin quá ghê rợn. Giữ đúng tên mảng.
+Chỉ trả về đúng một khối JSON:
+{"greeting":"1 câu chào buổi sáng dễ thương của Bông","sections":[{"topic":"tên mảng","items":[{"id":0,"title":"...","summary":"..."}]}]}`
+        j = parseJson(await ask(sys, [{ role: 'user', text: listing }], { json: true, temperature: 0.4 }))
+      } catch {
+        j = null // AI bận → vẫn hiện tiêu đề gốc
+      }
+      const sections = j?.sections?.length
+        ? j.sections.map((sec) => ({
+            topic: sec.topic,
+            items: (sec.items ?? []).map((it) => ({ title: it.title, summary: it.summary, source: 'VnExpress', link: all[it.id]?.link })),
+          }))
+        : raw.map((r) => ({ topic: r.topic, items: r.items.slice(0, 3).map((it) => ({ title: it.title, summary: it.desc, source: 'VnExpress', link: it.link })) }))
+      const sources: Source[] = sections.flatMap((sec) => sec.items.filter((i) => i.link).map((i) => ({ title: i.title, uri: i.link! })))
+      const news: News = { greeting: j?.greeting, sections, sources: sources.slice(0, 15), at: Date.now() }
       sweep()
       save(NEWS_KEY(), news)
       return news
@@ -86,22 +136,45 @@ Chỉ trả về đúng một khối JSON (không viết gì thêm):
   return newsRun
 }
 
+/* ---- Chứng khoán: giá đóng cửa theo ngày từ VNDirect (số liệu thật, không qua AI) ---- */
+async function bars(symbol: string) {
+  const to = Math.floor(Date.now() / 1000)
+  const txt = await fetchFeed(`https://dchart-api.vndirect.com.vn/dchart/history?resolution=D&symbol=${encodeURIComponent(symbol)}&from=${to - 20 * 86400}&to=${to}`)
+  const d = JSON.parse(txt) as { t?: number[]; c?: number[] }
+  const c = d.c ?? []
+  if (c.length < 2) return null
+  const last = c[c.length - 1]
+  const prev = c[c.length - 2]
+  return { value: last, change: +(last - prev).toFixed(2), pct: +(((last - prev) / prev) * 100).toFixed(2), t: d.t![d.t!.length - 1] }
+}
+
 let stockRun: Promise<Stocks> | null = null
 export function fetchStocks(): Promise<Stocks> {
   stockRun ??= (async () => {
     try {
       const s = await loadSettings()
       const codes = s.stockWatch.join(', ')
-      const sys = `Nhiệm vụ: dùng Google Search lấy số liệu chứng khoán Việt Nam MỚI NHẤT (phiên gần nhất).
-Cần: VN-Index và HNX-Index (điểm, thay đổi điểm, % thay đổi)${codes ? `, và các mã cổ phiếu: ${codes} (giá gần nhất tính bằng nghìn đồng, % thay đổi, 1 câu tin đáng chú ý gần đây nếu có)` : ''}.
-Ghi rõ số liệu của phiên/ngày nào. Không bịa số; không tìm thấy thì để null.
-TUYỆT ĐỐI không khuyến nghị mua/bán/nắm giữ, không dự đoán giá, không nói "nên".
-Chỉ trả về đúng một khối JSON:
-{"asOf":"phiên ngày dd/mm/yyyy","summary":"1–2 câu tóm tắt thị trường trung lập","indexes":[{"name":"VN-Index","value":1234.56,"change":-3.21,"pct":-0.26}],"stocks":[{"code":"FPT","price":120.5,"pct":1.2,"note":"..."}]}`
-      const { text, sources } = await askWithSearch(sys, 'Cập nhật chứng khoán giúp mình')
-      const j = parseJson<Omit<Stocks, 'sources' | 'at' | 'codes'>>(text)
-      if (!j?.indexes) throw new Error('Em chưa lấy được số liệu, thử lại xíu nha 🥺')
-      const st: Stocks = { ...j, stocks: j.stocks ?? [], sources: sources.slice(0, 8), at: Date.now(), codes }
+      const [vn, hnx, ...rest] = await Promise.all([bars('VNINDEX'), bars('HNX'), ...s.stockWatch.map((c) => bars(c).catch(() => null))])
+      if (!vn && !hnx) throw new Error('Em chưa lấy được số liệu, thử lại xíu nha 🥺')
+      const indexes = [
+        { name: 'VN-Index', ...(vn ?? {}) },
+        { name: 'HNX-Index', ...(hnx ?? {}) },
+      ]
+      const stocks = s.stockWatch.map((code, i) => ({ code, price: rest[i]?.value, pct: rest[i]?.pct }))
+      const t = vn?.t ?? hnx?.t
+      const asOf = t ? `phiên ${new Date(t * 1000).toLocaleDateString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' })}` : undefined
+      const summary = vn
+        ? `VN-Index ${vn.change >= 0 ? 'tăng' : 'giảm'} ${Math.abs(vn.change).toLocaleString('vi')} điểm (${Math.abs(vn.pct).toLocaleString('vi')}%), đóng cửa ở ${vn.value.toLocaleString('vi')} điểm.`
+        : undefined
+      const st: Stocks = {
+        asOf,
+        summary,
+        indexes,
+        stocks,
+        sources: [{ title: 'Số liệu VNDirect', uri: 'https://dstock.vndirect.com.vn' }],
+        at: Date.now(),
+        codes,
+      }
       save(STOCK_KEY, st)
       return st
     } finally {

@@ -105,7 +105,7 @@ export default function NewsPage() {
             )}
             {stocks.summary && <p className="mt-2 text-[14px]">{stocks.summary}</p>}
             <p className="mt-2 text-[12px] leading-snug text-ink-soft">
-              {stocks.asOf ? `Số liệu ${stocks.asOf} · ` : ''}cập nhật lúc {format(stocks.at, 'HH:mm')}. Bông tra trên mạng nên có thể trễ hoặc lệch, chỉ để
+              {stocks.asOf ? `Số liệu ${stocks.asOf} · ` : ''}cập nhật lúc {format(stocks.at, 'HH:mm')}. Giá đóng cửa theo ngày (giá cổ phiếu tính bằng nghìn đồng), có thể trễ, chỉ để
               tham khảo. Bông không khuyên mua hay bán đâu nha.
             </p>
           </>
@@ -134,7 +134,11 @@ export default function NewsPage() {
                   <li key={i}>
                     <p className="font-bold leading-snug">{it.title}</p>
                     <p className="mt-0.5 text-[14px] leading-snug">{it.summary}</p>
-                    {it.source && <p className="mt-0.5 text-[12px] text-ink-soft">— {it.source}</p>}
+                    {it.source && (
+                      <p className="mt-0.5 text-[12px] text-ink-soft">
+                        — {it.link ? <a href={it.link} target="_blank" rel="noreferrer" className="underline">{it.source} ↗</a> : it.source}
+                      </p>
+                    )}
                   </li>
                 ))}
               </ul>
