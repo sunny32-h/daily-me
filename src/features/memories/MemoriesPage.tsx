@@ -2,6 +2,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { ComingSoon, MoodFace, PageTitle, Tabs } from '../../components/ui'
 import MoodCalendar from '../journal/MoodCalendar'
+import PhotosTab from '../photos/PhotosTab'
 import { db } from '../../db/db'
 import { prettyDate, todayKey } from '../../lib/date'
 import { useVoice } from '../../lib/useVoice'
@@ -10,7 +11,7 @@ type Tab = 'anh' | 'nhat-ky' | 'ban-do' | 'thu'
 
 export default function MemoriesPage() {
   const [sp, setSp] = useSearchParams()
-  const tab = (sp.get('tab') as Tab) || 'nhat-ky'
+  const tab = (sp.get('tab') as Tab) || 'anh'
   return (
     <div className="pop-in">
       <PageTitle>Kỷ niệm</PageTitle>
@@ -24,7 +25,7 @@ export default function MemoriesPage() {
           { id: 'thu', label: '💌 Thư tương lai' },
         ]}
       />
-      {tab === 'anh' && <ComingSoon what="Nhật ký ảnh" batch={2} />}
+      {tab === 'anh' && <PhotosTab />}
       {tab === 'nhat-ky' && <JournalTab />}
       {tab === 'ban-do' && <ComingSoon what="Bản đồ ký ức" batch={4} />}
       {tab === 'thu' && <ComingSoon what="Thư gửi tương lai" batch={4} />}

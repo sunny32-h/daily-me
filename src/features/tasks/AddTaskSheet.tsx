@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Sheet, toast } from '../../components/ui'
 import { addTask } from '../../db/days'
+import { db, type Task } from '../../db/db'
 import { shiftKey, todayKey } from '../../lib/date'
 import { useVoice } from '../../lib/useVoice'
 
@@ -10,10 +11,22 @@ export default function AddTaskSheet({
   open,
   onClose,
   date: initialDate,
+  task,
+  initialTitle,
+  withTime,
+  onSaved,
+  source,
 }: {
   open: boolean
   onClose: () => void
   date?: string
+  /** Có task = đang sửa việc cũ */
+  task?: Task | null
+  initialTitle?: string
+  /** Mở sẵn phần giờ (dùng khi thêm lịch hẹn) */
+  withTime?: boolean
+  onSaved?: () => void
+  source?: Task['source']
 }) {
   const [title, setTitle] = useState('')
   const [date, setDate] = useState(todayKey())
@@ -25,34 +38,50 @@ export default function AddTaskSheet({
   const v = useVoice()
 
   useEffect(() => {
-    if (open) {
-      setTitle('')
+    if (!open) return
+    if (task) {
+      setTitle(task.title)
+      setDate(task.date)
+      setTime(task.time ?? '')
+      setLabel(task.label ?? 'Cá nhân')
+      setNotes(task.notes ?? '')
+      setPriority(task.priority ?? 2)
+      setMore(true)
+    } else {
+      setTitle(initialTitle ?? '')
       setDate(initialDate ?? todayKey())
       setTime('')
       setNotes('')
       setPriority(2)
-      setMore(false)
+      setMore(!!withTime)
     }
-  }, [open, initialDate])
+  }, [open, initialDate, task, initialTitle, withTime])
 
   const today = todayKey()
   const tomorrow = shiftKey(today, 1)
 
   return (
-    <Sheet open={open} onClose={onClose} title="Thêm việc">
+    <Sheet open={open} onClose={onClose} title={task ? 'Sửa việc' : withTime ? 'Thêm lịch hẹn' : 'Thêm việc'}>
       <form
         onSubmit={async (e) => {
           e.preventDefault()
           if (!title.trim()) return
-          await addTask({
+          const data = {
             title: title.trim(),
             date,
             time: time || undefined,
             label,
             priority,
             notes: notes.trim() || undefined,
-          })
-          toast('Thêm rồi nè ✨')
+          }
+          if (task) {
+            await db.tasks.update(task.id!, data)
+            toast('Sửa rồi nè ✨')
+          } else {
+            await addTask(source ? { ...data, source } : data)
+            toast('Thêm rồi nè ✨')
+          }
+          onSaved?.()
           onClose()
         }}
       >
@@ -121,7 +150,7 @@ export default function AddTaskSheet({
           </button>
         )}
         <button className="btn btn-primary mt-4 w-full" disabled={!title.trim()}>
-          Thêm việc
+          {task ? 'Lưu' : 'Thêm việc'}
         </button>
       </form>
     </Sheet>

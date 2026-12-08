@@ -56,6 +56,60 @@ export interface Photo {
   createdAt: number
 }
 
+export interface Habit {
+  id?: number
+  name: string
+  icon: string
+  /** 1 = Thứ Hai … 7 = Chủ nhật */
+  daysOfWeek: number[]
+  reminderTime?: string
+  createdAt: number
+  archived?: boolean
+}
+
+export interface HabitCheck {
+  habitId: number
+  date: string
+  done: 0 | 1
+}
+
+export type InboxType = 'task' | 'event' | 'money' | 'goal' | 'wish' | 'note'
+
+export interface InboxItem {
+  id?: number
+  text: string
+  createdAt: number
+  suggestedType?: InboxType
+  processed: 0 | 1
+  processedAs?: InboxType
+}
+
+export interface Wish {
+  id?: number
+  text: string
+  createdAt: number
+  fulfilled?: boolean
+  fulfilledPhotoId?: number
+}
+
+export interface Goal {
+  id?: number
+  title: string
+  year: number
+  month?: number
+  milestones: { text: string; done: boolean }[]
+}
+
+export interface Transaction {
+  id?: number
+  date: string
+  amount: number
+  type: 'in' | 'out'
+  category: string
+  note?: string
+  moodAtTime?: number
+}
+
 export interface TextItem {
   id?: number
   text: string
@@ -69,10 +123,10 @@ export class DailyMeDB extends Dexie {
   selfCare!: EntityTable<TextItem, 'id'>
   randomDates!: EntityTable<TextItem, 'id'>
   // Các bảng của những đợt sau — khai báo sẵn để không phải đổi cấu trúc về sau.
-  habits!: Table<any, number>
-  habitChecks!: Table<any, [number, string]>
-  inboxItems!: Table<any, number>
-  transactions!: Table<any, number>
+  habits!: EntityTable<Habit, 'id'>
+  habitChecks!: Table<HabitCheck, [number, string]>
+  inboxItems!: EntityTable<InboxItem, 'id'>
+  transactions!: EntityTable<Transaction, 'id'>
   fixedBills!: Table<any, number>
   budgets!: Table<any, string>
   savingsGoals!: Table<any, number>
@@ -83,8 +137,8 @@ export class DailyMeDB extends Dexie {
   timetable!: Table<any, number>
   studySessions!: Table<any, number>
   media!: Table<any, number>
-  goals!: Table<any, number>
-  wishes!: Table<any, number>
+  goals!: EntityTable<Goal, 'id'>
+  wishes!: EntityTable<Wish, 'id'>
   people!: Table<any, number>
   letters!: Table<any, number>
   badges!: Table<any, string>

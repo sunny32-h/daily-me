@@ -13,6 +13,8 @@ import AddTaskSheet from '../tasks/AddTaskSheet'
 import TaskList from './TaskList'
 import RandomDateCard from './RandomDateCard'
 import BackupNudge from './BackupNudge'
+import { HabitRow } from '../plan/HabitsTab'
+import { isScheduled, useHabitDone, useHabits, useHabitStreaks } from '../../db/habits'
 import { IconChevron, IconPlus } from '../../components/icons'
 
 type SheetId = null | 'mood' | 'energy' | 'sleep' | 'task' | 'steps' | 'rest'
@@ -225,6 +227,8 @@ export default function TodayPage({ settings }: { settings: Settings }) {
         </div>
       </section>
 
+      <TodayHabits date={date} />
+
       <RandomDateCard date={date} chosen={log.randomDate} />
 
       <OnThisDay date={date} />
@@ -418,7 +422,10 @@ function OnThisDay({ date }: { date: string }) {
   const has = log?.journal?.trim() || log?.happyThings?.some((h) => h.trim()) || photos > 0
   if (!has) return null
   return (
-    <Link to={`/nhat-ky/${key}`} className="card bounce mt-4 flex items-center gap-3 p-4">
+    <Link
+      to={log?.journal?.trim() || log?.happyThings?.some((h) => h.trim()) ? `/nhat-ky/${key}` : '/ky-niem?tab=anh'}
+      className="card bounce mt-4 flex items-center gap-3 p-4"
+    >
       <span className="text-3xl">🕰️</span>
       <span className="min-w-0 flex-1">
         <span className="block font-extrabold">Ngày này năm trước</span>
@@ -428,5 +435,31 @@ function OnThisDay({ date }: { date: string }) {
       </span>
       <IconChevron className="text-ink-soft" />
     </Link>
+  )
+}
+
+function TodayHabits({ date }: { date: string }) {
+  const habits = useHabits()
+  const done = useHabitDone(date)
+  const streaks = useHabitStreaks()
+  const list = habits?.filter((h) => isScheduled(h, date)) ?? []
+  if (!list.length) return null
+  const n = list.filter((h) => done?.has(h.id!)).length
+  return (
+    <section className="card mt-4 p-4">
+      <div className="mb-2 flex items-center justify-between">
+        <h2 className="text-lg font-extrabold">
+          Thói quen <span className="text-sm font-bold text-ink-soft">{n}/{list.length}</span>
+        </h2>
+        <Link to="/sap-xep?tab=thoi-quen" className="text-sm font-bold text-pink">
+          Xem hết
+        </Link>
+      </div>
+      <ul className="grid gap-2">
+        {list.map((h) => (
+          <HabitRow key={h.id} h={h} done={!!done?.has(h.id!)} streak={streaks?.get(h.id!) ?? 0} />
+        ))}
+      </ul>
+    </section>
   )
 }

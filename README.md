@@ -4,7 +4,9 @@
 
 App cá nhân để theo dõi và chăm sóc bản thân, có bé thỏ **Bông** đi cùng. Chạy trên điện thoại như một app (PWA), không có server, không đăng nhập. **Mọi dữ liệu chỉ nằm trên máy.**
 
-> Trạng thái: **Đợt 1 — Nền móng & Hôm nay** (onboarding, mã PIN, theme sáng/tối, màn Hôm nay, nhật ký tâm trạng, backup).
+> Trạng thái: **Đợt 2 — Kỷ niệm & Sắp xếp** xong.
+> - Đợt 1: onboarding, mã PIN, theme sáng/tối, màn Hôm nay, nhật ký tâm trạng, backup.
+> - Đợt 2: nhật ký ảnh (lưới/lịch/story), lịch ngày/tuần/tháng, việc, thói quen + chuỗi 🔥, nhắc nhở tăng dần, chia nhỏ việc bị dời, Inbox, "Đã làm được".
 
 ---
 
@@ -54,7 +56,8 @@ Cài lên iPhone: mở link bằng **Safari** → nút **Chia sẻ** → **Thêm
 
 ## Giới hạn đã biết
 - Không có widget màn hình chính.
-- Nhắc nhở chỉ hiện khi mở app.
+- Nhắc nhở chỉ hiện khi đang mở app (iPhone không cho web app gửi thông báo nền ổn định). Mỗi việc/thói quen có giờ: tới giờ nhắc lần 1, sau 30 phút chưa xong thì nhắc lần 2, rồi lần 3 tuỳ độ gắt.
+- Ảnh được thu nhỏ còn tối đa 1600px để đỡ tốn bộ nhớ máy.
 - Bước chân phải qua Phím tắt iPhone (đợt 3); screen time nhập tay.
 - Bản đồ cần mạng (đợt 4).
 

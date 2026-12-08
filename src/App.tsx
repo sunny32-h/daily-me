@@ -14,6 +14,7 @@ import SettingsPage from './features/settings/SettingsPage'
 import JournalEntryPage from './features/journal/JournalEntryPage'
 import SelfCarePage from './features/selfcare/SelfCarePage'
 import Bong from './components/Bong'
+import Reminders from './features/reminders/Reminders'
 
 export default function App() {
   const settings = useSettings()
@@ -47,6 +48,7 @@ export default function App() {
   return (
     <HashRouter>
       <ToastHost />
+      <Reminders />
       <main className="safe-top mx-auto min-h-dvh max-w-[480px] px-4 pb-[calc(96px+env(safe-area-inset-bottom))]">
         <Routes>
           <Route path="/" element={<TodayPage settings={settings} />} />
