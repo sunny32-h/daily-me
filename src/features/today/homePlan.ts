@@ -153,7 +153,11 @@ export async function planHome(log: DayLog | undefined, force = false) {
   if (busy) return
   const date = todayKey()
   const basis = basisOf(log)
-  if (!force && snap?.date === date && snap.basis === basis && !snap.plan.local) return
+  if (!force && snap?.date === date && snap.basis === basis) {
+    if (!snap.plan.local) return
+    // lần trước AI bận → đợi 3 phút rồi mới hỏi lại
+    if (Date.now() - snap.at < 3 * 60_000) return
+  }
   setBusy(true)
   try {
     const s = await loadSettings()

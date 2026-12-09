@@ -68,11 +68,20 @@ function friendly(status: number, body: string): string {
 async function proxy(payload: unknown): Promise<Response> {
   if (!cloudReady) throw new AiError('Bông AI chưa được bật trên bản này nha 🔧')
   if (!navigator.onLine) throw new AiError('Máy đang không có mạng, có mạng em mới nói chuyện được nha 📶')
-  const { data } = await sb().auth.getSession()
-  const token = data.session?.access_token
+  // getSession đôi khi bị kẹt (mở app ở nhiều tab cùng lúc) → đợi tối đa 6 giây
+  const sess = await Promise.race([
+    sb().auth.getSession(),
+    new Promise<null>((r) => setTimeout(() => r(null), 6000)),
+  ])
+  if (!sess) throw Object.assign(new AiError('Em kết nối hơi chậm, thử lại xíu nha 🌧️'), { status: 599 })
+  const token = sess.data.session?.access_token
   if (!token) throw new AiError('Đăng nhập ở Cài đặt → Tài khoản là em nói chuyện được liền nè 🔑')
+  // không để một lượt hỏi treo mãi: quá 75 giây thì bỏ, thử model khác
+  const ctl = new AbortController()
+  const kill = setTimeout(() => ctl.abort(), 75_000)
   try {
     return await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/bong-ai`, {
+      signal: ctl.signal,
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -81,8 +90,12 @@ async function proxy(payload: unknown): Promise<Response> {
       },
       body: JSON.stringify(payload),
     })
-  } catch {
+  } catch (e) {
+    if (ctl.signal.aborted) throw Object.assign(new AiError('Máy chủ trả lời lâu quá, lát thử lại nha 🌧️'), { status: 504 })
+    void e
     throw new AiError('Không kết nối được tới máy chủ. Kiểm tra mạng giúp em nha 📶')
+  } finally {
+    clearTimeout(kill)
   }
 }
 
