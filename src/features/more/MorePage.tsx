@@ -82,7 +82,7 @@ export default function MorePage() {
         </section>
       ))}
       <Link to="/cai-dat" className="card bounce flex items-center gap-3 p-4">
-        <span className="text-3xl">⚙️</span>
+        <Emo e="⚙️" size={38} />
         <span className="flex-1 font-extrabold">Cài đặt</span>
         <span className="text-ink-soft">›</span>
       </Link>

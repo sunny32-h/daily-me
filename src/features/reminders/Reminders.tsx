@@ -1,4 +1,5 @@
 import { useBongMood, type BongMood } from '../../lib/bongMood'
+import Emo from '../../components/Emo'
 import { useCallback, useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { db } from '../../db/db'
@@ -136,7 +137,7 @@ export default function Reminders() {
         <Bong pose={pose} size={56} />
         <div className="min-w-0 flex-1">
           <p className="text-[15px] leading-snug font-bold">
-            {due.icon} {nagLine(v, due.what, attempt, level)}
+            <Emo e={due.icon} size={22} className="mr-1 align-[-5px]" />{nagLine(v, due.what, attempt, level)}
           </p>
           <div className="mt-2 flex gap-2">
             <button

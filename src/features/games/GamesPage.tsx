@@ -1,5 +1,6 @@
 /** Trang "Trò chơi rèn não": bài tập hôm nay + tất cả trò chơi. */
 import { useState } from 'react'
+import Emo from '../../components/Emo'
 import { Link } from 'react-router-dom'
 import Bong from '../../components/Bong'
 import MusicButton from '../../components/MusicButton'
@@ -66,7 +67,7 @@ export default function GamesPage() {
                 className="bounce relative flex flex-col items-center gap-1 rounded-2xl bg-white/75 px-1 py-2.5 text-center text-[#4A3B52] shadow-sm"
               >
                 {ok && <span className="absolute top-1 right-1.5 text-sm">✅</span>}
-                <span className={`text-3xl ${ok ? 'opacity-60' : ''}`}>{g.emoji}</span>
+                <Emo e={g.emoji} size={36} className={ok ? 'opacity-60' : ''} />
                 <span className="text-[12px] leading-tight font-extrabold">{g.name}</span>
               </Link>
             )
@@ -128,10 +129,10 @@ function GameGrid({ title, games, best: bests }: { title: string; games: GameInf
               className="bounce relative flex min-h-[150px] flex-col overflow-hidden rounded-[24px] p-3.5 shadow-sm"
               style={{ background: g.bg, color: dark ? '#fff' : '#4A3B52' }}
             >
-              <span aria-hidden className="pointer-events-none absolute -right-3 -bottom-4 text-[84px] leading-none opacity-25 select-none">
-                {g.emoji}
+              <span aria-hidden className="pointer-events-none absolute -right-3 -bottom-4 rotate-[-12deg] opacity-25 select-none">
+                <Emo e={g.emoji} size={92} />
               </span>
-              <span className="text-[34px] leading-none drop-shadow-sm">{g.emoji}</span>
+              <Emo e={g.emoji} size={44} className="drop-shadow-sm" />
               <span className="mt-2 text-[16px] leading-tight font-extrabold">{g.name}</span>
               <span className={`mt-0.5 text-[12px] leading-snug font-semibold ${dark ? 'text-white/80' : 'text-[#7A6A85]'}`}>{g.desc}</span>
               <span className="mt-auto flex items-center gap-1.5 pt-2">

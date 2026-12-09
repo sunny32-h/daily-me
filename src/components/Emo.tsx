@@ -10,6 +10,8 @@ const BY_EMOJI: Record<string, string> = {
   '📅': 'calendar', '✅': 'tasks', '🔥': 'streak', '📥': 'inbox', '📚': 'study', '📸': 'camera', '📔': 'journal',
   '🗺': 'map', '💌': 'letter', '🌈': 'mood', '⚡': 'energy', '🌙': 'sleep',
   '💧': 'water', '🩺': 'health', '🏋': 'gym', '🍽': 'meal', '🌸': 'period', '👗': 'body', '🛁': 'selfcare', '💰': 'money',
+  '🎴': 'g-cards', '🧮': 'g-math', '🎨': 'g-color', '🎵': 'g-music', '🔢': 'g-numbers', '🧩': 'g-slide', '🔍': 'g-spot', '⭐': 'g-star',
+  '🌠': 'g-catch', '🍓': 'g-berry', '🍬': 'g-candy', '🎈': 'g-bubble', '🏅': 'trophy', '🎞': 'recap', '⚙': 'settings', '⏰': 'alarm',
   '📖': 'media', '🎬': 'media', '🫙': 'wishjar', '🎂': 'people', '📰': 'news', '🍿': 'picks', '💬': 'chat', '🙋': 'ask', '🎮': 'games',
 }
 const clean = (e: string) => e.replace(/️/g, '').trim()
