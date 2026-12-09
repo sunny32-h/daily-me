@@ -8,10 +8,12 @@ import { useSyncStatus } from '../sync/sync'
 
 /** Thứ tự model chị chọn: Flash Lite cho nhanh + nhiều lượt; hết lượt / Google bận thì tự xuống model kế tiếp. */
 export const MODEL_CHAIN = [
+  // gói miễn phí (12/2026): mỗi bản Flash Lite 15 lượt/phút, 500 lượt/ngày; Flash & Gemini 4 chỉ 5 lượt/phút, 20 lượt/ngày
   'gemini-flash-lite-latest',
   'gemini-3.5-flash-lite',
+  'gemini-3.1-flash-lite',
   'gemini-3.8-flash',
-  'gemini-flash-latest',
+  'gemini-3.6-flash',
   'gemini-4-hydrogen',
 ]
 const SKIP_STORE = 'dm-ai-skip2' // { "model" hoặc "model+search": thời điểm (ms) hết bỏ qua }
