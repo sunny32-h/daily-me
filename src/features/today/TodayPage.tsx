@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import MusicButton from '../../components/MusicButton'
 import { Link } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
 import type { Settings } from '../../db/settings'
@@ -84,7 +85,7 @@ export default function TodayPage({ settings }: { settings: Settings }) {
       {/* Đầu trang */}
       <div className="mb-1 flex items-center justify-between">
         <p className="text-sm font-bold text-ink-soft">{prettyDate(date)}</p>
-        <span className="flex gap-1.5">
+        <span className="flex shrink-0 items-center gap-1.5 whitespace-nowrap">
           {stage && (
             <Link to="/thanh-tich" className="chip !py-1 text-sm" title="Bông lớn lên theo số ngày dùng app">
               {stage.icon} {stage.name}
@@ -95,7 +96,10 @@ export default function TodayPage({ settings }: { settings: Settings }) {
           </span>
         </span>
       </div>
-      <h1 className="mb-3 text-[26px] leading-tight font-extrabold">{greeting(v, now)}</h1>
+      <div className="mb-3 flex items-start justify-between gap-2">
+        <h1 className="text-[26px] leading-tight font-extrabold">{greeting(v, now)}</h1>
+        <MusicButton className="mt-0.5 shrink-0" />
+      </div>
       <BongLive page="today" pose={line.pose}>{line.text}</BongLive>
       <HolidayBanner />
 

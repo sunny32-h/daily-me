@@ -4,7 +4,7 @@ import Bong, { type BongPose } from '../../components/Bong'
 import { burstHearts } from '../../components/ui'
 import { useVoice } from '../../lib/useVoice'
 
-export type GameId = 'pairs' | 'math' | 'stroop' | 'simon' | 'schulte' | 'slide' | 'odd' | 'spot'
+export type GameId = 'pairs' | 'math' | 'stroop' | 'simon' | 'schulte' | 'slide' | 'odd' | 'spot' | 'catch' | 'berry' | 'candy' | 'balloon'
 
 /* ---------- ngẫu nhiên ---------- */
 export const rand = (a: number, b: number) => a + Math.floor(Math.random() * (b - a + 1))

@@ -434,3 +434,23 @@ select {
   .flip-inner { transition: none; }
   .match-glow { animation: none; }
 }
+
+/* nốt nhạc nhún theo nhịp khi đang bật nhạc */
+@keyframes music-bop {
+  0%, 100% { transform: translateY(0) rotate(-6deg); }
+  50% { transform: translateY(-2px) rotate(6deg); }
+}
+.music-bop { display: inline-block; animation: music-bop 0.9s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .music-bop { animation: none; } }
+
+/* trò chơi: viên kẹo mới rơi xuống, chữ điểm bay lên */
+@keyframes drop-in {
+  from { transform: translateY(-140%); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+.drop-in { animation: drop-in 0.32s ease-out; }
+@keyframes float-up {
+  from { transform: translateY(0); opacity: 1; }
+  to { transform: translateY(-34px); opacity: 0; }
+}
+.float-up { animation: float-up 0.7s ease-out forwards; }

@@ -1,4 +1,5 @@
 import HolidayLayer, { useHolidaySync } from './features/holiday/HolidayLayer'
+import { MusicSync } from './components/MusicButton'
 import { HashRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { useSettings } from './db/settings'
 import { useTheme } from './lib/theme'
@@ -57,6 +58,7 @@ export default function App() {
     <HashRouter>
       <ToastHost />
       <HolidayLayer />
+      <MusicSync />
       <Reminders />
       <BadgeWatcher />
       <main className="safe-top mx-auto min-h-dvh max-w-[480px] px-4 pb-[calc(96px+env(safe-area-inset-bottom))]">

@@ -2,9 +2,10 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import Bong from '../../components/Bong'
+import MusicButton from '../../components/MusicButton'
 import { SubPage } from '../../components/ui'
 import { useVoice } from '../../lib/useVoice'
-import { GAMES, dailyTrio } from './catalog'
+import { GAMES, dailyTrio, type GameInfo } from './catalog'
 import { isMuted, setMuted, streak, today, useGameStore } from './kit'
 
 export default function GamesPage() {
@@ -18,18 +19,21 @@ export default function GamesPage() {
 
   return (
     <SubPage
-      title="Rèn não 🧠"
+      title="Trò chơi 🎮"
       right={
+        <span className="flex items-center gap-2">
+        <MusicButton className="!h-10 !w-10" />
         <button
           className="bounce grid h-10 w-10 place-items-center rounded-full bg-card text-lg shadow-sm"
-          aria-label={mute ? 'Bật âm thanh' : 'Tắt âm thanh'}
+          aria-label={mute ? 'Bật tiếng hiệu ứng' : 'Tắt tiếng hiệu ứng'}
           onClick={() => {
             setMuted(!mute)
             setMute(!mute)
           }}
         >
-          {mute ? '🔇' : '🔊'}
+          {mute ? '🔕' : '🔔'}
         </button>
+        </span>
       }
     >
       {/* Bài tập não hôm nay */}
@@ -76,32 +80,8 @@ export default function GamesPage() {
         </div>
       </section>
 
-      <h2 className="mb-2 px-1 text-sm font-extrabold tracking-wide text-ink-soft uppercase">Tất cả trò chơi</h2>
-      <div className="grid grid-cols-2 gap-3">
-        {GAMES.map((g) => {
-          const dark = g.id === 'spot'
-          const best = g.best(store.best)
-          return (
-            <Link
-              key={g.id}
-              to={`/tro-choi/${g.id}`}
-              className="bounce relative flex min-h-[150px] flex-col overflow-hidden rounded-[24px] p-3.5 shadow-sm"
-              style={{ background: g.bg, color: dark ? '#fff' : '#4A3B52' }}
-            >
-              <span aria-hidden className="pointer-events-none absolute -right-3 -bottom-4 text-[84px] leading-none opacity-25 select-none">
-                {g.emoji}
-              </span>
-              <span className="text-[34px] leading-none drop-shadow-sm">{g.emoji}</span>
-              <span className="mt-2 text-[16px] leading-tight font-extrabold">{g.name}</span>
-              <span className={`mt-0.5 text-[12px] leading-snug font-semibold ${dark ? 'text-white/80' : 'text-[#7A6A85]'}`}>{g.desc}</span>
-              <span className="mt-auto flex items-center gap-1.5 pt-2">
-                <span className={`rounded-full px-2 py-0.5 text-[11px] font-extrabold ${dark ? 'bg-white/20' : 'bg-white/70'}`}>{g.skill}</span>
-                {best && <span className="text-[11px] font-extrabold">🏆 {best}</span>}
-              </span>
-            </Link>
-          )
-        })}
-      </div>
+      <GameGrid title="🎉 Giải trí vui vui" games={GAMES.filter((g) => g.kind === 'fun')} best={store.best} />
+      <GameGrid title="🧠 Rèn não" games={GAMES.filter((g) => g.kind === 'brain')} best={store.best} />
       <p className="mt-4 px-2 text-center text-[13px] font-semibold text-ink-soft">
         Chơi đều mỗi ngày một chút là não khoẻ re. Kỷ lục lưu trên máy này thôi nha 🐰
       </p>
@@ -130,5 +110,38 @@ function Sparkles() {
         </span>
       ))}
     </>
+  )
+}
+
+function GameGrid({ title, games, best: bests }: { title: string; games: GameInfo[]; best: Partial<Record<string, number>> }) {
+  return (
+    <section className="mb-5">
+      <h2 className="mb-2 px-1 text-sm font-extrabold tracking-wide text-ink-soft uppercase">{title}</h2>
+      <div className="grid grid-cols-2 gap-3">
+        {games.map((g) => {
+          const dark = g.id === 'spot' || g.id === 'catch'
+          const best = g.best(bests)
+          return (
+            <Link
+              key={g.id}
+              to={`/tro-choi/${g.id}`}
+              className="bounce relative flex min-h-[150px] flex-col overflow-hidden rounded-[24px] p-3.5 shadow-sm"
+              style={{ background: g.bg, color: dark ? '#fff' : '#4A3B52' }}
+            >
+              <span aria-hidden className="pointer-events-none absolute -right-3 -bottom-4 text-[84px] leading-none opacity-25 select-none">
+                {g.emoji}
+              </span>
+              <span className="text-[34px] leading-none drop-shadow-sm">{g.emoji}</span>
+              <span className="mt-2 text-[16px] leading-tight font-extrabold">{g.name}</span>
+              <span className={`mt-0.5 text-[12px] leading-snug font-semibold ${dark ? 'text-white/80' : 'text-[#7A6A85]'}`}>{g.desc}</span>
+              <span className="mt-auto flex items-center gap-1.5 pt-2">
+                <span className={`rounded-full px-2 py-0.5 text-[11px] font-extrabold ${dark ? 'bg-white/20' : 'bg-white/70'}`}>{g.skill}</span>
+                {best && <span className="text-[11px] font-extrabold">🏆 {best}</span>}
+              </span>
+            </Link>
+          )
+        })}
+      </div>
+    </section>
   )
 }

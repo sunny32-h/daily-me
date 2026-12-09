@@ -64,9 +64,15 @@ Cài lên iPhone: mở link bằng **Safari** → nút **Chia sẻ** → **Thêm
 - **🙋 Bông hỏi nè** (thẻ trên Hôm nay hoặc mục Khác): Bông hỏi những gì hôm nay còn thiếu + vài câu để hiểu mình hơn. Trả lời tự nhiên một chỗ, Bông tự ghi vào mood, giấc ngủ, nước, chi tiêu, việc, thói quen, sách/phim, người quen, điều ước… Có nút Hoàn tác. Những điều Bông biết về mình xem/xoá được ở cuối trang.
 - Máy chủ chỉ lấy giùm từ 3 trang (VnExpress, VNDirect, Netflix Top 10) (danh sách `FEED_HOSTS` trong `supabase/functions/bong-ai/index.ts`).
 
-## Trò chơi rèn não 🧠
+## Trò chơi 🎮 & nhạc nền 🎵
 
-**Khác → 🧠 Trò chơi rèn não** có 8 trò: Lật thẻ nhớ, Tính nhanh, Màu chữ đánh lừa, Vườn hoa nhớ nhạc, Săn số, Trượt ô, Mắt tinh, Nhớ chỗ sao. Mỗi ngày Bông chọn 3 trò làm "bài tập não hôm nay", có chuỗi ngày chơi và kỷ lục từng trò (lưu trên máy, không cần mạng, không tốn lượt AI). Nút 🔊 để tắt/bật âm thanh.
+**Khác → 🎮 Trò chơi** có 12 trò:
+- Giải trí: Bông hứng sao, Hái dâu, Kẹo trái cây (ghép 3), Bong bóng tính.
+- Rèn não: Lật thẻ nhớ, Tính nhanh, Màu chữ đánh lừa, Vườn hoa nhớ nhạc, Săn số, Trượt ô, Mắt tinh, Nhớ chỗ sao.
+
+Mỗi ngày Bông chọn 3 trò rèn não làm "bài tập não hôm nay", có chuỗi ngày chơi và kỷ lục từng trò (lưu trên máy, không cần mạng, không tốn lượt AI).
+
+**Nhạc nền**: nút 🎵 ở màn Hôm nay, trang Trò chơi và Cài đặt. 6 bài (hộp nhạc, lofi, vườn sáng sớm, mưa đêm, Giáng sinh, vui nhộn) do app tự chơi bằng Web Audio (`src/lib/music.ts`), không dùng file nhạc nên không lo bản quyền. "Tự chọn" đổi bài theo giờ trong ngày, dịp lễ, và khi vào game. Nhạc bắt đầu sau lần chạm đầu tiên (trình duyệt bắt vậy) và tự dừng khi tắt màn hình.
 
 ## Trang trí ngày lễ 🎄
 
