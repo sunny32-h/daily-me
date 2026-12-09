@@ -1,4 +1,4 @@
-import { useBongMood } from '../../lib/bongMood'
+import { useBongMood, type BongMood } from '../../lib/bongMood'
 import { useCallback, useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { db } from '../../db/db'
@@ -6,7 +6,7 @@ import { isScheduled, toggleHabit } from '../../db/habits'
 import { toggleTask } from '../../db/days'
 import { useSettings } from '../../db/settings'
 import { nagLine, nagMax } from '../../lib/bong'
-import { todayKey } from '../../lib/date'
+import { shiftKey, todayKey } from '../../lib/date'
 import { useVoice } from '../../lib/useVoice'
 import Bong from '../../components/Bong'
 import { toast } from '../../components/ui'
@@ -16,7 +16,8 @@ import { toast } from '../../components/ui'
  * Mỗi việc/thói quen có giờ: tới giờ → nhắc lần 1; 30 phút sau còn chưa xong → lần 2; rồi lần 3.
  * Mức Hiền dừng ở lần 1, Vừa ở lần 2, Lầy đủ 3 lần.
  */
-const GAP_MS = 30 * 60 * 1000
+/** khoảng cách giữa các lần nhắc: hiền 30 phút, khó chịu 20, giận 15 */
+const gapOf = (m: BongMood) => (m === 'gian' ? 15 : m === 'kho-chiu' ? 20 : 30) * 60 * 1000
 
 interface NagState {
   attempt: number
@@ -55,7 +56,7 @@ const nowHM = () => {
   return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
 }
 
-async function findDue(date: string): Promise<Due[]> {
+async function findDue(date: string, mood: BongMood): Promise<Due[]> {
   const hm = nowHM()
   const [habits, checks, tasks, log] = await Promise.all([
     db.habits.toArray(),
@@ -75,6 +76,15 @@ async function findDue(date: string): Promise<Due[]> {
       if (t.done || !t.time || t.time > hm) continue
       out.push({ key: `t${t.id}`, kind: 'task', id: t.id!, what: `làm “${t.title}”`, icon: '✅' })
     }
+    // Khó chịu / giận: nhắc luôn deadline (việc trễ hạn + việc tới hạn trong 2 ngày) từ 10h sáng
+    if (mood !== 'hien' && hm >= '10:00') {
+      const soon = await db.tasks.where('date').between(shiftKey(date, -7), shiftKey(date, 2), true, true).toArray()
+      for (const t of soon) {
+        if (t.done || t.source === 'softmode' || (t.date === date && t.time)) continue
+        const when = t.date < date ? `trễ từ ${t.date.slice(8)}/${t.date.slice(5, 7)}` : t.date === date ? 'hạn hôm nay' : `hạn ${t.date.slice(8)}/${t.date.slice(5, 7)}`
+        out.push({ key: `d${t.id}`, kind: 'task', id: t.id!, what: `làm “${t.title}” (${when})`, icon: '⏰' })
+      }
+    }
   }
   return out
 }
@@ -91,11 +101,11 @@ export default function Reminders() {
     const date = todayKey()
     const store = load(date)
     const now = Date.now()
-    for (const due of await findDue(date)) {
+    for (const due of await findDue(date, level)) {
       const st = store[due.key]
       let attempt = 0
       if (!st) attempt = 1
-      else if (st.attempt < max && now - st.lastAt >= GAP_MS) attempt = st.attempt + 1
+      else if (st.attempt < max && now - st.lastAt >= gapOf(level)) attempt = st.attempt + 1
       if (attempt) {
         store[due.key] = { attempt, lastAt: now }
         save(date, store)
@@ -103,7 +113,7 @@ export default function Reminders() {
         return
       }
     }
-  }, [cur, max])
+  }, [cur, max, level])
 
   useEffect(() => {
     const first = setTimeout(check, 2500)
@@ -122,7 +132,7 @@ export default function Reminders() {
 
   return createPortal(
     <div className="pointer-events-none fixed inset-x-0 top-[max(10px,env(safe-area-inset-top))] z-[55] flex justify-center px-3">
-      <div className={`pop-in card pointer-events-auto flex w-full max-w-[460px] items-center gap-3 p-3 ${attempt === 3 ? 'shake' : ''}`} role="alert">
+      <div className={`pop-in card pointer-events-auto flex w-full max-w-[460px] items-center gap-3 p-3 ${attempt === 3 || level === 'gian' ? 'shake' : ''} ${level === 'gian' ? '!border-2 !border-[#E8414F]' : level === 'kho-chiu' ? '!border-2 !border-[#F0A06F]' : ''}`} role="alert">
         <Bong pose={pose} size={56} />
         <div className="min-w-0 flex-1">
           <p className="text-[15px] leading-snug font-bold">
@@ -137,7 +147,7 @@ export default function Reminders() {
                   const t = await db.tasks.get(due.id)
                   if (t && !t.done) await toggleTask(t)
                 }
-                toast(`Giỏi quá ${v.p} ơi ✨`)
+                toast(level === 'gian' ? 'Vậy mới được chứ! Đừng để em nhắc nữa nha 😤' : level === 'kho-chiu' ? 'Ừ, vậy được rồi đó 😑' : `Giỏi quá ${v.p} ơi ✨`)
                 setCur(null)
               }}
             >

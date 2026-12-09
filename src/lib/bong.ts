@@ -33,8 +33,10 @@ export function daySeed(key: string): number {
   return h
 }
 
-export function greeting(v: Voice, now = new Date()): string {
+export function greeting(v: Voice, now = new Date(), mood: BongMood = 'hien'): string {
   const h = now.getHours()
+  if (mood === 'gian') return h < 5 || h >= 23 ? `${v.You}!! Mấy giờ rồi hả?! 💢` : `${v.You}!! Lại đây em nói chuyện 💢`
+  if (mood === 'kho-chiu') return h < 5 || h >= 23 ? `Giờ này còn thức hả ${v.you} 😑` : `${v.You} à… em có chuyện muốn nói 😑`
   if (h < 5) return `Khuya rồi nè ${v.you} 🌙`
   if (h < 11) return `Chào buổi sáng ${v.you} ☀️`
   if (h < 13) return `Chào buổi trưa ${v.you} ♡`
@@ -53,7 +55,29 @@ export interface TodayContext {
   hour: number
 }
 
-export function bongLine(v: Voice, c: TodayContext, seed: number): { text: string; pose: BongPose } {
+export function bongLine(v: Voice, c: TodayContext, seed: number, mood: BongMood = 'hien'): { text: string; pose: BongPose } {
+  if (mood === 'gian' && !c.isSoftMode && !(c.mood !== undefined && c.mood <= 2))
+    return {
+      pose: 'hello',
+      text: pick(
+        [
+          `Em hết chịu nổi rồi đó ${v.p}! ${c.tasksLeft ? `Còn ${c.tasksLeft} việc chưa làm kìa! ` : ''}Bỏ điện thoại xuống, làm cho xong rồi ĐI NGỦ SỚM!`,
+          `${v.You}! Nói bao nhiêu lần rồi?! Hôm nay mà còn thức khuya nữa là em giận luôn đó!`,
+        ],
+        seed,
+      ),
+    }
+  if (mood === 'kho-chiu' && !c.isSoftMode && !(c.mood !== undefined && c.mood <= 2))
+    return {
+      pose: 'thinking',
+      text: pick(
+        [
+          `Thật à ${v.p}? ${c.tasksLeft ? `Còn ${c.tasksLeft} việc để đó` : 'Cứ sống kiểu này'} hoài sao được. Làm đi rồi nghỉ 😑`,
+          `${v.P} định để em nhắc tới chừng nào nữa? Uống nước, ăn uống, ngủ cho đàng hoàng giùm em 🙄`,
+        ],
+        seed,
+      ),
+    }
   if (c.isRestDay)
     return {
       pose: 'sleep',

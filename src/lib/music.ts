@@ -54,10 +54,11 @@ export const useMusic = () =>
   )
 /** bài đang thực sự phát (đã quy đổi "Tự chọn") */
 export function resolvedTrack(): Exclude<TrackId, 'auto'> {
+  // Bông khó chịu / giận thì nhạc đổi theo cảm xúc, kể cả khi đang chọn bài khác (trừ lúc chơi game)
+  if (scene !== 'game' && mood === 'gian') return 'tense'
+  if (scene !== 'game' && mood === 'kho-chiu') return 'grumpy'
   if (state.track !== 'auto') return state.track
   if (scene === 'game') return 'game'
-  if (mood === 'gian') return 'tense'
-  if (mood === 'kho-chiu') return 'grumpy'
   if (holiday === 'noel') return 'noel'
   const h = new Date().getHours()
   return h >= 21 || h < 6 ? 'rain' : h < 11 ? 'garden' : h >= 13 && h < 18 ? 'lofi' : 'dream'
@@ -94,6 +95,13 @@ function noise(c: AudioContext) {
 }
 
 function setupBus() {
+  // iPhone: gạt nút im lặng là Web Audio câm luôn → xin phát kiểu "nhạc" để vẫn nghe được
+  try {
+    const nav = navigator as Navigator & { audioSession?: { type: string } }
+    if (nav.audioSession) nav.audioSession.type = 'playback'
+  } catch {
+    /* trình duyệt cũ */
+  }
   ctx ??= new AudioContext()
   const c = ctx
   const master = c.createGain()
@@ -558,10 +566,21 @@ export const music = {
   },
   setMood(m: 'hien' | 'kho-chiu' | 'gian') {
     if (mood === m) return
+    const up = (m === 'gian' ? 2 : m === 'kho-chiu' ? 1 : 0) > (mood === 'gian' ? 2 : mood === 'kho-chiu' ? 1 : 0)
     mood = m
-    if (state.track === 'auto' && playing && playing !== resolvedTrack()) {
-      stopNow(0.6)
+    emit()
+    if (playing && playing !== resolvedTrack()) {
+      stopNow(0.4)
       sync()
+      // tiếng "đùng" khi Bông nổi cáu
+      if (up && ctx && bus) {
+        const t = ctx.currentTime + 0.2
+        const low = m === 'gian' ? [33, 39, 45] : [38, 41, 45]
+        low.forEach((x) => note('pad', x + 12, t, 1.6, 1))
+        note('bass', low[0], t, 1.2, 1)
+        drum('kick', t, 1)
+        if (m === 'gian') drum('kick', t + 0.18, 0.9)
+      }
     }
   },
   setHoliday(h: string | null) {

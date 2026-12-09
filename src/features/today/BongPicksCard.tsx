@@ -3,16 +3,25 @@ import { Link } from 'react-router-dom'
 import Bong from '../../components/Bong'
 import type { HomePlan, Target } from './homePlan'
 import { targets } from './homePlan'
+import { useBongMood } from '../../lib/bongMood'
 
-const TINTS = ['#FFE1EC', '#EDE4FF', '#DDF5EA', '#FFF0D9']
+const LOOK = {
+  hien: { bg: 'linear-gradient(140deg, #FFF3F8 0%, #F3EDFF 55%, #EAF7FF 100%)', head: '#C25B8A', tints: ['#FFE1EC', '#EDE4FF', '#DDF5EA', '#FFF0D9'] },
+  'kho-chiu': { bg: 'linear-gradient(140deg, #FFF4E8 0%, #FFE9D6 60%, #FFF1E0 100%)', head: '#C2702B', tints: ['#FFE3C9', '#FFEBD6', '#FCE0C4', '#FFE9CF'] },
+  gian: { bg: 'linear-gradient(140deg, #FFE9E9 0%, #FFD9DC 60%, #FFE4E4 100%)', head: '#D23545', tints: ['#FFD1D4', '#FFDDE0', '#FFC9CD', '#FFE2E2'] },
+}
+
 
 export default function BongPicksCard({ plan, loading, onRefresh, you }: { plan: HomePlan | null; loading: boolean; onRefresh: () => void; you: string }) {
+  const mood = useBongMood().mood
+  const look = LOOK[mood]
+  const stale = !!plan && (plan.mood ?? 'hien') !== mood
   const all = targets()
   const items = (plan?.picks ?? []).map((p) => ({ p, t: all.find((t) => t.id === p.id) })).filter((x): x is { p: (typeof x)['p']; t: Target } => !!x.t)
   return (
     <section
       className="relative mt-4 overflow-hidden rounded-[26px] p-4 shadow-sm"
-      style={{ background: 'linear-gradient(140deg, #FFF3F8 0%, #F3EDFF 55%, #EAF7FF 100%)', color: '#4A3B52' }}
+      style={{ background: look.bg, color: '#4A3B52' }}
     >
       <span aria-hidden className="twinkle-slow absolute top-3 right-14 text-xs text-[#F7A8C8]">
         ✦
@@ -23,9 +32,15 @@ export default function BongPicksCard({ plan, loading, onRefresh, you }: { plan:
       <div className="flex items-start gap-3">
         <Bong pose={loading ? 'thinking' : 'hello'} size={58} className="-mt-1 shrink-0" />
         <div className="min-w-0 flex-1">
-          <p className="text-[12px] font-extrabold tracking-wide text-[#C25B8A] uppercase">Hôm nay hợp với {you}</p>
+          <p className="text-[12px] font-extrabold tracking-wide uppercase" style={{ color: look.head }}>
+            {mood === 'gian' ? `Bông ra lệnh cho ${you} 💢` : mood === 'kho-chiu' ? `Hôm nay ${you} phải lo nè 😑` : `Hôm nay hợp với ${you}`}
+          </p>
           <p className="mt-0.5 text-[14px] leading-snug font-semibold">
-            {loading && !plan ? `Em đang xem mấy hôm nay của ${you} thế nào…` : plan?.note || 'Em xếp sẵn vài thứ hợp với hôm nay nè ✨'}
+            {(loading && !plan) || (loading && stale)
+              ? mood === 'gian'
+                ? 'Đợi em coi lại chị sống sao mấy hôm nay… 😠'
+                : `Em đang xem mấy hôm nay của ${you} thế nào…`
+              : plan?.note || 'Em xếp sẵn vài thứ hợp với hôm nay nè ✨'}
           </p>
         </div>
         <button
@@ -44,7 +59,7 @@ export default function BongPicksCard({ plan, loading, onRefresh, you }: { plan:
                 key={t.id}
                 to={t.to}
                 className="bounce pop-in flex min-h-[86px] flex-col rounded-2xl px-3 py-2.5 shadow-sm"
-                style={{ background: TINTS[i % TINTS.length], animationDelay: `${i * 60}ms` }}
+                style={{ background: look.tints[i % look.tints.length], animationDelay: `${i * 60}ms` }}
               >
                 <span className="flex items-center gap-1.5">
                   <span className="text-2xl leading-none">{t.emoji}</span>

@@ -3,6 +3,8 @@ import Bong, { type BongPose } from '../../components/Bong'
 import { useVoice } from '../../lib/useVoice'
 import { daysTo, useCurrentHoliday, type HolidayId } from './holidays'
 import { darkScene, Scene } from './scenes'
+import { useBongMood, type BongMood } from '../../lib/bongMood'
+import { usePlanSnap } from '../today/homePlan'
 
 const SHORT: Record<HolidayId, string> = {
   noel: 'Noel',
@@ -60,10 +62,24 @@ function sub(id: HolidayId, n: number) {
   return `${SHORT[id][0].toUpperCase()}${SHORT[id].slice(1)} vẫn còn vui nè ✨`
 }
 
+/** Khó chịu / giận: lấy dịp lễ ra răn đe. */
+function moodGreet(m: BongMood, id: HolidayId, you: string) {
+  if (m === 'gian') return `${you.charAt(0).toUpperCase() + you.slice(1)}!! ${SHORT[id][0].toUpperCase() + SHORT[id].slice(1)} tới nơi rồi đó 💢`
+  return `${SHORT[id][0].toUpperCase() + SHORT[id].slice(1)} sắp tới rồi đó ${you} 😑`
+}
+function moodSub(m: BongMood, id: HolidayId, n: number) {
+  const when = n > 0 ? `Còn ${n} ngày nữa là ${SHORT[id]}` : `Hôm nay là ${SHORT[id]} rồi`
+  if (m === 'gian') return n > 0 ? `${when}, cứ đà này tới đó chị khỏi đi chơi luôn!` : `${when} mà chị sống vậy đó hả?!`
+  return n > 0 ? `${when}. Lo sống cho đàng hoàng đi rồi hẵng tính chơi 🙄` : `${when}, mà nhìn chị kìa 🙄`
+}
+
 /** Thiệp trang trí lễ trên màn Hôm nay (bấm ✕ để ẩn trong hôm nay). */
 export default function HolidayBanner() {
   const { h } = useCurrentHoliday()
   const v = useVoice()
+  const mood = useBongMood().mood
+  const plan = usePlanSnap()
+  const aiLine = plan?.mood === mood ? plan.holiday : undefined
   const key = `dm-holiday-hide-${new Date().toLocaleDateString('sv-SE')}-${h?.id}`
   const [hidden, setHidden] = useState(() => !!localStorage.getItem(key))
   if (!h || hidden) return null
@@ -76,8 +92,8 @@ export default function HolidayBanner() {
         <p className={`text-[12px] font-extrabold tracking-wide uppercase ${dark ? 'text-[#FFE08A]' : 'text-[#D9578A]'}`}>
           {h.emoji} {h.name}
         </p>
-        <p className="mt-1 text-[16px] leading-snug font-extrabold">{greet(h.id, v.you)}</p>
-        <p className="mt-1 text-[13px] leading-snug font-semibold opacity-90">{sub(h.id, n)}</p>
+        <p className="mt-1 text-[16px] leading-snug font-extrabold">{mood === 'hien' ? greet(h.id, v.you) : moodGreet(mood, h.id, v.you)}</p>
+        <p className="mt-1 line-clamp-3 text-[13px] leading-snug font-semibold opacity-90">{aiLine || (mood === 'hien' ? sub(h.id, n) : moodSub(mood, h.id, n))}</p>
       </div>
       <Bong pose={POSE[h.id]} size={74} className="absolute bottom-[-6px] left-3 z-[1]" />
       <button

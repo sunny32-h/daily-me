@@ -28,6 +28,7 @@ import { isScheduled, useHabitDone, useHabits, useHabitStreaks } from '../../db/
 import { IconChevron, IconPlus } from '../../components/icons'
 import BongLive from '../bong/BongLive'
 import BongPicksCard from './BongPicksCard'
+import AlertCard from './AlertCard'
 import { CARDS, useHomePlan, type CardId } from './homePlan'
 import { useHasKey } from '../../lib/ai'
 import { MOOD_INFO, useBongMood } from '../../lib/bongMood'
@@ -83,6 +84,7 @@ export default function TodayPage({ settings }: { settings: Settings }) {
       hour: now.getHours(),
     },
     daySeed(date),
+    bm.mood,
   )
 
   const needSoftAsk =
@@ -116,7 +118,7 @@ export default function TodayPage({ settings }: { settings: Settings }) {
         </span>
       </div>
       <div className="mb-3 flex items-start justify-between gap-2">
-        <h1 className="text-[26px] leading-tight font-extrabold">{greeting(v, now)}</h1>
+        <h1 className="text-[26px] leading-tight font-extrabold">{greeting(v, now, bm.mood)}</h1>
         <span className="mt-0.5 flex shrink-0 items-center gap-1.5">
           {bm.mood !== 'hien' && (
             <button
@@ -131,6 +133,7 @@ export default function TodayPage({ settings }: { settings: Settings }) {
         </span>
       </div>
       <BongLive page="today" pose={line.pose}>{line.text}</BongLive>
+      <AlertCard />
       <BongPicksCard plan={home.plan} loading={home.loading} onRefresh={() => void home.refresh()} you={v.p} />
       <HolidayBanner />
 
