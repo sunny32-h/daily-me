@@ -4,6 +4,8 @@ import { IconHome, IconMemory, IconMore, IconPlan, IconPlus } from './icons'
 import { iconPic } from './Emo'
 import QuickAddSheet from '../features/quickadd/QuickAddSheet'
 
+const navFail = new Set<string>()
+
 const items = [
   { to: '/', label: 'Hôm nay', Icon: IconHome, pic: iconPic('home') },
   { to: '/sap-xep', label: 'Sắp xếp', Icon: IconPlan, pic: iconPic('plan') },
@@ -14,6 +16,7 @@ const items = [
 
 export default function BottomNav() {
   const [open, setOpen] = useState(false)
+  const [, setTick] = useState(0)
   return (
     <>
       <nav
@@ -33,12 +36,16 @@ export default function BottomNav() {
               >
                 {({ isActive }) => (
                   <>
-                    {it.pic ? (
+                    {it.pic && !navFail.has(it.pic) ? (
                       <img
                         src={it.pic}
                         alt=""
                         aria-hidden
                         draggable={false}
+                        onError={() => {
+                          navFail.add(it.pic!)
+                          setTick((t) => t + 1)
+                        }}
                         className={`h-[30px] w-[30px] object-contain transition-all duration-200 ${isActive ? 'scale-110 -translate-y-0.5' : 'opacity-60 grayscale-[35%]'}`}
                       />
                     ) : (

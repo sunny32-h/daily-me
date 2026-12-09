@@ -8,7 +8,7 @@ import { useBongMood, type BongMood } from '../lib/bongMood'
  * Đợt 1 vẽ bằng SVG. Khi chủ app có ảnh PNG cho tư thế nào thì chỉ cần thả file
  * `src/assets/bong/<tư-thế>.png` vào, app sẽ tự dùng ảnh đó thay cho SVG.
  */
-export type BongPose =
+type BasePose =
   | 'hello'
   | 'sleep'
   | 'study'
@@ -23,6 +23,21 @@ export type BongPose =
   | 'reading'
   | 'thinking'
   | 'star-cloud'
+
+/** Tư thế chỉ có ảnh vẽ tay; chưa có ảnh thì mượn tư thế vẽ code gần nhất. */
+const EXTRA = {
+  photo: 'hello',
+  travel: 'hello',
+  music: 'happy-jump',
+  game: 'happy-jump',
+  movie: 'eat',
+  letter: 'flower',
+  spa: 'flower',
+  wish: 'star-cloud',
+  cake: 'happy-jump',
+} as const satisfies Record<string, BasePose>
+export type BongPose = BasePose | keyof typeof EXTRA
+const basePose = (p: BongPose): BasePose => (p in EXTRA ? EXTRA[p as keyof typeof EXTRA] : (p as BasePose))
 
 const pngs = import.meta.glob('../assets/bong/*.png', { eager: true, import: 'default' }) as Record<
   string,
@@ -48,7 +63,7 @@ const WEAR_BADGE: Record<Wear, string> = { santa: '🎄', party: '🎉', tet: '�
 
 type Face = 'smile' | 'joy' | 'sad' | 'sleepy' | 'think' | 'calm' | 'annoyed' | 'angry'
 
-const faceOf: Record<BongPose, Face> = {
+const faceOf: Record<BasePose, Face> = {
   hello: 'smile',
   sleep: 'sleepy',
   study: 'calm',
@@ -189,7 +204,7 @@ function Star({ x, y, r, fill = '#FFD86B' }: { x: number; y: number; r: number; 
   return <polygon points={pts.join(' ')} fill={fill} stroke="#F2B84B" strokeWidth={2} strokeLinejoin="round" />
 }
 
-function Prop({ pose }: { pose: BongPose }): ReactNode {
+function Prop({ pose }: { pose: BasePose }): ReactNode {
   switch (pose) {
     case 'star-cloud':
       return (
@@ -288,7 +303,7 @@ function Prop({ pose }: { pose: BongPose }): ReactNode {
   }
 }
 
-function sparkles(pose: BongPose) {
+function sparkles(pose: BasePose) {
   if (pose === 'happy-jump' || pose === 'star-cloud' || pose === 'crown' || pose === 'hello')
     return (
       <g fill="#FFD86B">
@@ -331,6 +346,7 @@ function MoodMarks({ mood }: { mood: BongMood }) {
 }
 
 export function BongSvg({ pose, wear, mood = 'hien' }: { pose: BongPose; wear?: Wear | null; mood?: BongMood }) {
+  pose = basePose(pose)
   const base = faceOf[pose]
   const face: Face = mood === 'hien' ? base : mood === 'gian' ? 'angry' : 'annoyed'
   const lift = pose === 'happy-jump' ? -8 : 0

@@ -95,7 +95,7 @@ export default function Melody() {
   if (phase === 'intro')
     return (
       <Intro
-        pose="star-cloud"
+        pose="music"
         rules={<>Các bông hoa sẽ sáng lên kèm tiếng nhạc. Nhớ thứ tự rồi bấm lại y chang nha. Mỗi lần đúng, dãy dài thêm 1 nốt 🎵</>}
         levels={LEVELS.map((l) => ({ id: l.id, label: l.label }))}
         level={lv}

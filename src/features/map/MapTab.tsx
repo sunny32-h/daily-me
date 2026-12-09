@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import Bong from '../../components/Bong'
 import { useLiveQuery } from 'dexie-react-hooks'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
@@ -126,6 +127,7 @@ export default function MapTab() {
       {!online && <p className="rounded-2xl bg-warn-soft px-4 py-2 text-sm font-semibold">Bản đồ cần mạng nha {v.p}, có mạng lại là hiện liền 🗺️</p>}
       <div className="relative isolate overflow-hidden rounded-3xl border border-line" style={{ height: '58dvh' }}>
         <div ref={el} className="h-full w-full" />
+        <Bong pose="travel" size={64} wear={null} className="pointer-events-none absolute right-1 bottom-1 z-[450] drop-shadow" />
         {pinMode && (
           <div className="pointer-events-none absolute inset-x-3 top-3 z-[500] rounded-2xl bg-card-solid px-4 py-2 text-center text-sm font-bold shadow-soft">
             Chạm vào chỗ muốn ghim trên bản đồ nè 📍

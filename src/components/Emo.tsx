@@ -1,3 +1,4 @@
+import { useState } from 'react'
 /**
  * Icon vẽ tay (src/assets/icons/<tên>.png). Đưa vào emoji quen thuộc → có ảnh thì hiện ảnh, chưa có thì hiện emoji.
  * Thêm icon mới: thả file PNG vào thư mục, rồi thêm emoji ↔ tên vào bảng dưới.
@@ -20,10 +21,17 @@ export const picFor = (emoji: string) => {
   return n ? iconPic(n) : undefined
 }
 
+const failed = new Set<string>()
 export default function Emo({ e, size = 30, className = '' }: { e: string; size?: number; className?: string }) {
+  const [, redraw] = useState(0)
   const src = picFor(e)
-  if (!src) return <span className={`leading-none ${className}`} style={{ fontSize: size * 0.9 }}>{e}</span>
-  return <img src={src} alt="" aria-hidden width={size} height={size} draggable={false} className={`inline-block shrink-0 object-contain select-none ${className}`} style={{ width: size, height: size }} />
+  if (!src || failed.has(src)) return <span className={`leading-none ${className}`} style={{ fontSize: size * 0.9 }}>{e}</span>
+  return <img src={src} alt="" aria-hidden width={size} height={size} draggable={false} className={`inline-block shrink-0 object-contain select-none ${className}`} style={{ width: size, height: size }}
+      onError={() => {
+        failed.add(src)
+        redraw((n) => n + 1)
+      }}
+    />
 }
 
 /** Nhãn kiểu "📸 Ảnh" → icon + chữ. */

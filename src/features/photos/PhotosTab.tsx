@@ -75,7 +75,7 @@ export default function PhotosTab() {
 
       {photos?.length === 0 ? (
         <div className="card flex flex-col items-center px-6 py-8 text-center">
-          <Bong pose="star-cloud" size={96} />
+          <Bong pose="photo" size={96} />
           <p className="mt-3 font-extrabold">Chưa có tấm nào hết</p>
           <p className="mt-1 text-sm text-ink-soft">Ly trà sữa, bầu trời, cái nắng chiều… cái gì làm {v.p} cười thì chụp lại nha ♡</p>
         </div>

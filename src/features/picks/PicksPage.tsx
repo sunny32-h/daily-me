@@ -45,7 +45,7 @@ export default function PicksPage() {
     return (
       <SubPage title="Gợi ý cho mình 🍿">
         <div className="card flex flex-col items-center px-6 py-7 text-center">
-          <Bong pose="reading" size={96} />
+          <Bong pose="movie" size={96} />
           <p className="mt-3 font-extrabold">Đăng nhập là em chọn phim, chọn sách cho {v.p} nè</p>
           <Link to="/cai-dat" className="btn btn-primary mt-4">
             Mở Cài đặt

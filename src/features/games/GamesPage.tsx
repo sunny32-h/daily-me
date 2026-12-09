@@ -44,7 +44,7 @@ export default function GamesPage() {
       >
         <Sparkles />
         <div className="relative flex items-start gap-3">
-          <Bong pose={doneN === 3 ? 'crown' : 'study'} size={78} className="bob shrink-0" />
+          <Bong pose={doneN === 3 ? 'crown' : 'game'} size={78} className="bob shrink-0" />
           <div className="min-w-0 flex-1 text-[#4A3B52]">
             <p className="text-[12px] font-extrabold tracking-wide text-[#C25B8A] uppercase">Bài tập não hôm nay</p>
             <p className="mt-0.5 text-[17px] leading-snug font-extrabold">

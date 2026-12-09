@@ -30,7 +30,7 @@ export default function LettersTab() {
   const opened = (letters ?? []).filter((l) => l.opened).reverse()
   return (
     <div className="grid gap-4">
-      <BongSays pose="star-cloud" size={68}>
+      <BongSays pose="letter" size={68}>
         Viết cho {v.p} của sau này nè. Thư sẽ khoá lại, tới ngày em mới đưa nha 💌
       </BongSays>
       <button className="btn btn-primary" onClick={() => setWriting(true)}>
@@ -90,7 +90,7 @@ export default function LettersTab() {
         </section>
       )}
 
-      {letters?.length === 0 && <Empty pose="star-cloud" title="Chưa có lá thư nào" sub="Một năm nữa, mình mong điều gì? Viết thử một lá nha" />}
+      {letters?.length === 0 && <Empty pose="letter" title="Chưa có lá thư nào" sub="Một năm nữa, mình mong điều gì? Viết thử một lá nha" />}
 
       <WriteSheet open={writing} onClose={() => setWriting(false)} />
       <ReadSheet letter={reading} onClose={() => setReading(null)} />

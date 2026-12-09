@@ -76,7 +76,7 @@ export default function MediaPage() {
       </div>
       {list.length === 0 && (
         <div className="mt-3">
-          <Empty pose="reading" title="Chưa có gì ở đây hết" sub={status === 'want' ? 'Cuốn nào, phim nào đang muốn xem thì ghi lại kẻo quên nha' : undefined} />
+          <Empty pose="movie" title="Chưa có gì ở đây hết" sub={status === 'want' ? 'Cuốn nào, phim nào đang muốn xem thì ghi lại kẻo quên nha' : undefined} />
         </div>
       )}
       <MediaSheet item={edit} defaultStatus={status} defaultType={type === 'all' ? 'book' : type} onClose={() => setEdit(null)} />

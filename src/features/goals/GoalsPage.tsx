@@ -56,7 +56,7 @@ function GoalsTab() {
       <button className="btn btn-primary" onClick={() => setEdit('new')}>
         + Mục tiêu mới
       </button>
-      {goals?.length === 0 && <Empty pose="star-cloud" title="Năm nay muốn làm được gì nè?" sub={`Chia thành mốc nhỏ là thấy dễ liền ${v.p} ơi`} />}
+      {goals?.length === 0 && <Empty pose="wish" title="Năm nay muốn làm được gì nè?" sub={`Chia thành mốc nhỏ là thấy dễ liền ${v.p} ơi`} />}
       {yearGoals.length > 0 && <h3 className="px-1 font-extrabold">Cả năm</h3>}
       {yearGoals.map((g) => (
         <GoalCard key={g.id} g={g} onEdit={() => setEdit(g)} />
@@ -250,7 +250,7 @@ function WishJar() {
         </button>
       </form>
       {lastDays && waiting.length > 0 && !opened && (
-        <BongSays pose="star-cloud" size={64}>
+        <BongSays pose="wish" size={64}>
           Cuối tháng rồi nè {v.p}! Mở lọ xem lại điều ước hông? ✨
         </BongSays>
       )}
@@ -376,7 +376,7 @@ function Bucket() {
   const n = items?.filter((i) => i.fulfilled).length ?? 0
   return (
     <div className="grid gap-3">
-      <BongSays pose="star-cloud" size={64}>
+      <BongSays pose="wish" size={64}>
         Những điều {v.p} muốn làm một lần trong đời. Đã tick {n}/{items?.length ?? 0} rồi nè ✨
       </BongSays>
       <form

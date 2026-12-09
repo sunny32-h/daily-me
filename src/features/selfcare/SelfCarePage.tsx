@@ -18,7 +18,7 @@ export default function SelfCarePage() {
         <IconBack />
       </button>
       <PageTitle>Self-care menu 🛁</PageTitle>
-      <BongSays pose="flower" size={72}>
+      <BongSays pose="spa" size={72}>
         Những việc nhỏ giúp {v.p} hồi pin. Ngày mệt, em sẽ lấy vài món ở đây cho {v.p} nha ♡
       </BongSays>
       <form

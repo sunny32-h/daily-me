@@ -73,7 +73,7 @@ export default function PeoplePage() {
       </button>
       <div className="mt-3">
         {people?.length === 0 ? (
-          <Empty pose="hello" title="Chưa có ai trong sổ hết" sub={`Thêm sinh nhật bạn bè, gia đình là em nhắc trước 3 ngày cho ${v.p} nha`} />
+          <Empty pose="cake" title="Chưa có ai trong sổ hết" sub={`Thêm sinh nhật bạn bè, gia đình là em nhắc trước 3 ngày cho ${v.p} nha`} />
         ) : (
           <ul className="card divide-y divide-line px-4">
             {people?.map((p) => (
