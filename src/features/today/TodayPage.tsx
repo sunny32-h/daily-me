@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useState, type ReactNode } from 'react'
 import MusicButton from '../../components/MusicButton'
 import { Link } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
@@ -27,6 +27,19 @@ import { HabitRow } from '../plan/HabitsTab'
 import { isScheduled, useHabitDone, useHabits, useHabitStreaks } from '../../db/habits'
 import { IconChevron, IconPlus } from '../../components/icons'
 import BongLive from '../bong/BongLive'
+import BongPicksCard from './BongPicksCard'
+import { CARDS, useHomePlan, type CardId } from './homePlan'
+import { useHasKey } from '../../lib/ai'
+
+const CARD_EL: Record<CardId, () => ReactNode> = {
+  letter: LetterTodayCard,
+  ask: AskTodayCard,
+  news: NewsTodayCard,
+  people: PeopleTodayCard,
+  summary: SummaryTodayCard,
+  period: PeriodTodayCard,
+  bills: BillsDueCard,
+}
 
 type SheetId = null | 'mood' | 'energy' | 'sleep' | 'task' | 'steps' | 'rest'
 
@@ -39,6 +52,7 @@ export default function TodayPage({ settings }: { settings: Settings }) {
   const stage = daysUsed === undefined ? null : stageOf(daysUsed)
   const [sheet, setSheet] = useState<SheetId>(null)
   const v = voiceOf(settings)
+  const aiReady = useHasKey()
   const now = new Date()
 
   const log = day ?? { date }
@@ -75,6 +89,9 @@ export default function TodayPage({ settings }: { settings: Settings }) {
     !log.softModeAsked &&
     ((log.mood !== undefined && log.mood <= 2) || (log.energy !== undefined && log.energy <= 2))
 
+  const home = useHomePlan(day ?? undefined, aiReady, day !== undefined)
+  const cardOrder = [...new Set([...(home.plan?.order ?? []), ...CARDS])]
+
   const mood = moodInfo(log.mood)
   const sleep = sleepMinutes(log.sleepStart, log.sleepEnd)
 
@@ -101,6 +118,7 @@ export default function TodayPage({ settings }: { settings: Settings }) {
         <MusicButton className="mt-0.5 shrink-0" />
       </div>
       <BongLive page="today" pose={line.pose}>{line.text}</BongLive>
+      <BongPicksCard plan={home.plan} loading={home.loading} onRefresh={() => void home.refresh()} you={v.p} />
       <HolidayBanner />
 
       {/* Hỏi chế độ nhẹ nhàng */}
@@ -127,13 +145,11 @@ export default function TodayPage({ settings }: { settings: Settings }) {
         </div>
       )}
 
-      <LetterTodayCard />
-      <AskTodayCard />
-      <NewsTodayCard />
-      <PeopleTodayCard />
-      <SummaryTodayCard />
-      <PeriodTodayCard />
-      <BillsDueCard />
+      {/* các thẻ được Bông xếp lại theo mức hợp hôm nay */}
+      {cardOrder.map((c) => {
+        const C = CARD_EL[c]
+        return <C key={c} />
+      })}
 
       {/* Hôm nay của chị */}
       <section className="card mt-4 p-4">

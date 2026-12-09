@@ -64,6 +64,10 @@ Cài lên iPhone: mở link bằng **Safari** → nút **Chia sẻ** → **Thêm
 - **🙋 Bông hỏi nè** (thẻ trên Hôm nay hoặc mục Khác): Bông hỏi những gì hôm nay còn thiếu + vài câu để hiểu mình hơn. Trả lời tự nhiên một chỗ, Bông tự ghi vào mood, giấc ngủ, nước, chi tiêu, việc, thói quen, sách/phim, người quen, điều ước… Có nút Hoàn tác. Những điều Bông biết về mình xem/xoá được ở cuối trang.
 - Máy chủ chỉ lấy giùm từ 3 trang (VnExpress, VNDirect, Netflix Top 10) (danh sách `FEED_HOSTS` trong `supabase/functions/bong-ai/index.ts`).
 
+## Trang chủ theo tâm trạng ✨
+
+Thẻ **"Hôm nay hợp với chị"** ở đầu màn Hôm nay: Bông AI đọc 14 ngày gần đây (mood, năng lượng, giấc ngủ, nhật ký, lịch học/việc, chỉ phần dữ liệu đã cho phép gửi AI) rồi chọn 3–4 việc hợp nhất lúc này (game nào, gym, tin tức, phim/sách, chăm mình, nhật ký, học…) kèm lý do, và xếp lại các thẻ bên dưới theo mức hợp. Bông nghĩ lại khi mình check-in mood/năng lượng/giấc ngủ mới hoặc sang buổi khác trong ngày; bấm 🔄 để nghĩ lại ngay. Không có AI thì Bông tự đoán theo vài quy tắc đơn giản (`src/features/today/homePlan.ts`).
+
 ## Trò chơi 🎮 & nhạc nền 🎵
 
 **Khác → 🎮 Trò chơi** có 12 trò:
