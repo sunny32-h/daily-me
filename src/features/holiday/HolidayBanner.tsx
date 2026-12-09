@@ -91,20 +91,20 @@ export default function HolidayBanner() {
   const art = ART[`../../assets/holiday/${h.id}.jpg`]
   const dark = art ? ART_DARK.has(h.id) : darkScene(h.id)
   return (
-    <section className="pop-in relative mt-4 h-[176px] overflow-hidden rounded-[24px] shadow-sm">
+    <section className="pop-in relative mt-4 min-h-[176px] overflow-hidden rounded-[24px] shadow-sm">
       {art ? (
         <img src={art} alt="" aria-hidden className="absolute inset-0 h-full w-full object-cover object-right" />
       ) : (
         <Scene id={h.id} year={h.main(new Date()).getFullYear()} />
       )}
-      <div className={`relative z-[1] max-w-[58%] p-4 ${dark ? 'text-white' : 'text-[#5A3550]'}`} style={dark ? { textShadow: '0 1px 6px rgba(0,0,0,0.35)' } : undefined}>
+      <div className={`relative z-[1] max-w-[60%] p-4 pb-5 ${dark ? 'text-white' : 'text-[#5A3550]'}`} style={dark ? { textShadow: '0 1px 6px rgba(0,0,0,0.35)' } : undefined}>
         <p className={`text-[12px] font-extrabold tracking-wide uppercase ${dark ? 'text-[#FFE08A]' : 'text-[#D9578A]'}`}>
           {h.emoji} {h.name}
         </p>
         <p className="mt-1 text-[16px] leading-snug font-extrabold">{mood === 'hien' ? greet(h.id, v.you) : moodGreet(mood, h.id, v.you)}</p>
-        <p className="mt-1 line-clamp-3 text-[13px] leading-snug font-semibold opacity-90">{aiLine || (mood === 'hien' ? sub(h.id, n) : moodSub(mood, h.id, n))}</p>
+        <p className="mt-1 line-clamp-4 text-[13px] leading-snug font-semibold opacity-90">{aiLine || (mood === 'hien' ? sub(h.id, n) : moodSub(mood, h.id, n))}</p>
       </div>
-      <Bong pose={POSE[h.id]} size={74} className="absolute bottom-[-6px] left-3 z-[1]" />
+      <Bong pose={POSE[h.id]} size={72} className="absolute right-2 bottom-[-4px] z-[1]" />
       <button
         className={`absolute top-2 right-2 z-[2] grid h-7 w-7 place-items-center rounded-full text-sm ${dark ? 'bg-black/25 text-white' : 'bg-white/60 text-[#5A3550]'}`}
         aria-label="Ẩn thiệp hôm nay"

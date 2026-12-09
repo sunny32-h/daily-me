@@ -1,5 +1,6 @@
 /** Tính cách của Bông + bối cảnh (dữ liệu được phép) gửi kèm mỗi lần hỏi AI. */
 import { db, type ChatMode } from '../../db/db'
+import { lookNow } from '../../lib/bongLook'
 import { loadSettings, type Settings } from '../../db/settings'
 import { cycleStats, phaseOf, PHASES } from '../../db/period'
 import { budgetFor, totals } from '../../db/money'
@@ -326,6 +327,16 @@ ${p.map((x) => `- ${x}`).join('\n')}`)
     if (w.length) L.push(`Đã tập gym hôm nay${w[0].note ? `: ${w[0].note}` : ''}.`)
   }
 
+  // Bông đang thế nào (đồ theo buổi / tình trạng theo chị) — chỉ kể khi chị cho Bông xem phần dữ liệu đó
+  const look = lookNow()
+  if (look) {
+    const need = /broke|rich/.test(look.pic) ? sh.money : /sick/.test(look.pic) ? sh.period : look.kind === 'state' && !/nightowl/.test(look.pic) ? sh.health : true
+    if (need)
+      L.push(
+        `## Bé Bông lúc này (hình Bông đang hiện trên màn hình)\n${look.why}.${look.kind === 'state' ? ' Bông có thể nhắc nhẹ chuyện này theo kiểu "em cũng vậy nè" (vd đói thì rủ chị đi ăn), không trách, không bàn chuyện cân nặng.' : ''}`,
+      )
+  }
+
   // lời mình kể cho Bông gần đây (câu trả lời Bông hỏi…) + tin nhắn chat 24 giờ qua
   const ms = memos().filter((m) => Date.now() - m.at < 2 * 86_400_000)
   if (ms.length) L.push(`## ${v.P} kể cho Bông gần đây\n${ms.map((m) => `- ${dayOf(m.at) === today ? 'hôm nay' : dayOf(m.at)} ${hm(m.at)}: ${m.text.slice(0, 600)}`).join('\n')}`)
@@ -345,5 +356,7 @@ export async function todaySig(): Promise<string> {
   const log = await db.dayLogs.get(todayKey())
   const inbox = await db.inboxItems.where('createdAt').above(Date.now() - 86_400_000).count()
   const chats = await db.aiChats.where('createdAt').above(Date.now() - 86_400_000).count()
-  return [bongMood(), log?.sleepStart, log?.sleepEnd, log?.mood, log?.energy, log?.isSoftMode ? 1 : 0, log?.isRestDay ? 1 : 0, (log?.journal ?? '').length > 0 ? 1 : 0, inbox, Math.floor(chats / 4), memos().length].join('|')
+  // tình trạng Bông (đói, mệt…) đổi thì Bông nói câu mới; đổi đồ thì không cần
+  const look = lookNow()
+  return [bongMood(), look?.kind === 'state' ? look.pic : '', log?.sleepStart, log?.sleepEnd, log?.mood, log?.energy, log?.isSoftMode ? 1 : 0, log?.isRestDay ? 1 : 0, (log?.journal ?? '').length > 0 ? 1 : 0, inbox, Math.floor(chats / 4), memos().length].join('|')
 }

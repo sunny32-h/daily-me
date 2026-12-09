@@ -169,19 +169,21 @@ export function BongSays({
   size = 84,
   say,
   thinking,
+  live,
 }: {
   pose: BongPose
   children?: ReactNode
   size?: number
   say?: string
   thinking?: boolean
+  live?: boolean
 }) {
   const n = useTyping(say)
   const typing = !!say && n !== Infinity
   const plain = say ? stripJson(say).replace(/\*\*/g, '') : ''
   return (
     <div className="flex items-end gap-2.5">
-      <Bong pose={pose} size={size} className="bob" talking={typing} />
+      <Bong pose={pose} size={size} className="bob" talking={typing} live={live} />
       <div className="say-bubble pop-in card relative mb-3 flex-1 rounded-[20px] px-4 py-3 text-[15px] leading-snug font-semibold">
         {thinking && !say ? (
           <span className="typing-dots" aria-label="Bông đang nghĩ">

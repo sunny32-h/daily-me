@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { hidesBow, WearMid, WearTop } from './BongWear'
 import { useCurrentHoliday, type Wear } from '../features/holiday/holidays'
 import { useBongMood, type BongMood } from '../lib/bongMood'
+import { useLookNow } from '../lib/bongLook'
 
 /**
  * Bé Bông — thỏ trắng tròn, tai có nơ hồng, má hồng.
@@ -452,6 +453,7 @@ export default function Bong({
   wear,
   mood,
   talking,
+  live: liveLook,
 }: {
   pose?: BongPose
   size?: number
@@ -462,21 +464,25 @@ export default function Bong({
   mood?: BongMood
   /** đang nói: nhún nhún theo lời */
   talking?: boolean
+  /** Bông "chính" của trang: mặc đồ theo buổi + đổi tình trạng theo chị (đói, mệt, nghèo…) */
+  live?: boolean
 }) {
   const [hop, setHop] = useState(0)
   const live = useBongMood().mood
   const m = mood ?? live
   const { h } = useCurrentHoliday()
   const w = wear === undefined ? h?.wear : wear
-  const png = pngFor(pose, m, w)
+  const look = useLookNow()
+  const lookPic = liveLook && m === 'hien' && look ? pic(look.pic) : undefined
+  const png = lookPic ?? pngFor(pose, m, w)
   // Bông "sống": đang nói thì quay sang chào + nhép miệng; Bông trong ô thoại (talking có truyền) ở tư thế chào thì chớp mắt, kể cả dịp lễ
   const hasFrames = !!FRAMES.open && !!FRAMES.talk && !!FRAMES.blink
-  const animated = hasFrames && m === 'hien' && (!!talking || (pose === 'hello' && (talking !== undefined || png === FRAMES.open)))
+  const animated = hasFrames && m === 'hien' && !lookPic && (!!talking || (pose === 'hello' && (talking !== undefined || png === FRAMES.open)))
   const frame = useFrame(animated, talking)
-  const badge = png && w && m === 'hien' && (animated || !png.includes(`holiday-${w}`)) ? WEAR_BADGE[w] : null
+  const badge = png && w && m === 'hien' && (animated || !png.includes(`holiday-${w}`)) && look?.kind !== 'state' ? WEAR_BADGE[w] : null
   return (
     <div
-      className={`relative shrink-0 ${m === 'gian' ? 'bong-fume' : ''} ${className}`}
+      className={`${/\b(absolute|fixed|sticky)\b/.test(className) ? '' : 'relative'} shrink-0 ${m === 'gian' ? 'bong-fume' : ''} ${className}`}
       style={{ width: size, height: size }}
       onPointerDown={() => setHop((h) => h + 1)}
     >

@@ -162,3 +162,4 @@ const sub = (cb: () => void) => {
   return () => subs.delete(cb)
 }
 export const useCurrentHoliday = () => useSyncExternalStore(sub, () => current)
+export const holidayNow = () => current.h

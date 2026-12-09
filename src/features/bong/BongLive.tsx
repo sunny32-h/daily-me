@@ -81,9 +81,9 @@ export default function BongLive({ page, pose, size, children }: { page: PageKey
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [on, page, mood])
 
-  if (!on || (!text && !busy)) return <BongSays pose={pose} size={size}>{children}</BongSays>
+  if (!on || (!text && !busy)) return <BongSays pose={pose} size={size} live>{children}</BongSays>
   return (
-    <BongSays pose={busy && !text ? 'thinking' : pose} size={size} say={text ?? undefined} thinking={busy && !text}>
+    <BongSays pose={busy && !text ? 'thinking' : pose} size={size} live={!busy || !!text} say={text ?? undefined} thinking={busy && !text}>
       {text ? (
         <button
             className="justify-self-end text-[12px] font-bold text-ink-soft disabled:opacity-50"

@@ -8,6 +8,7 @@ import BottomNav from './components/BottomNav'
 import { ToastHost } from './components/ui'
 import AutoFiledNotice from './components/AutoFiledNotice'
 import BongMoodSync from './components/BongMoodSync'
+import { BongLookSync } from './lib/bongLook'
 import TodayPage from './features/today/TodayPage'
 import PlanPage from './features/plan/PlanPage'
 import MemoriesPage from './features/memories/MemoriesPage'
@@ -62,6 +63,7 @@ export default function App() {
       <ToastHost />
       <AutoFiledNotice />
       <BongMoodSync />
+      <BongLookSync />
       <HolidayLayer />
       <MusicSync />
       <Reminders />
