@@ -35,6 +35,8 @@ const SummaryPage = lazy(() => import('./features/bong/SummaryPage'))
 const NewsPage = lazy(() => import('./features/news/NewsPage'))
 const PicksPage = lazy(() => import('./features/picks/PicksPage'))
 const AskPage = lazy(() => import('./features/ask/AskPage'))
+const GamesPage = lazy(() => import('./features/games/GamesPage'))
+const GamePage = lazy(() => import('./features/games/GamePage'))
 
 export default function App() {
   const settings = useSettings()
@@ -89,6 +91,8 @@ export default function App() {
           <Route path="/tin-tuc" element={<NewsPage />} />
           <Route path="/goi-y" element={<PicksPage />} />
           <Route path="/bong-hoi" element={<AskPage />} />
+          <Route path="/tro-choi" element={<GamesPage />} />
+          <Route path="/tro-choi/:id" element={<GamePage />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
         </Suspense>

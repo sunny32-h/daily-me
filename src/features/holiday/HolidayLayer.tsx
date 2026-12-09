@@ -1,3 +1,4 @@
+import { useLocation } from 'react-router-dom'
 /**
  * Lớp trang trí phủ cả app theo dịp lễ: dây trang trí trên đầu màn hình + hiệu ứng rơi/bay.
  * Không chặn bấm (pointer-events: none). Máy bật "giảm chuyển động" thì chỉ hiện dây trang trí.
@@ -348,7 +349,10 @@ function Garland({ id }: { id: HolidayId }) {
 }
 
 export default function HolidayLayer() {
-  const { h, fx } = useCurrentHoliday()
+  const { h, fx: fxOn } = useCurrentHoliday()
+  // đang chơi game thì tạm tắt tuyết/hoa rơi cho khỏi rối mắt (dây trang trí vẫn giữ)
+  const playing = useLocation().pathname.startsWith('/tro-choi/')
+  const fx = fxOn && !playing
   const reduce = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
   const ps = useMemo(() => (h && fx ? particles(h.id, !!reduce) : []), [h, fx, reduce])
   // chừa chỗ trên đầu cho dây trang trí khỏi đè chữ

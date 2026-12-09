@@ -37,6 +37,7 @@ const groups: { title: string; tiles: Tile[] }[] = [
     tiles: [
       { icon: '💬', label: 'Nói chuyện với Bông', to: '/bong' },
       { icon: '🙋', label: 'Bông hỏi nè', to: '/bong-hoi' },
+      { icon: '🧠', label: 'Trò chơi rèn não', to: '/tro-choi' },
       { icon: '🏅', label: 'Thành tích', to: '/thanh-tich' },
       { icon: '🎞️', label: 'Tổng kết', to: '/tong-ket' },
     ],

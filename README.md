@@ -64,6 +64,10 @@ Cài lên iPhone: mở link bằng **Safari** → nút **Chia sẻ** → **Thêm
 - **🙋 Bông hỏi nè** (thẻ trên Hôm nay hoặc mục Khác): Bông hỏi những gì hôm nay còn thiếu + vài câu để hiểu mình hơn. Trả lời tự nhiên một chỗ, Bông tự ghi vào mood, giấc ngủ, nước, chi tiêu, việc, thói quen, sách/phim, người quen, điều ước… Có nút Hoàn tác. Những điều Bông biết về mình xem/xoá được ở cuối trang.
 - Máy chủ chỉ lấy giùm từ 3 trang (VnExpress, VNDirect, Netflix Top 10) (danh sách `FEED_HOSTS` trong `supabase/functions/bong-ai/index.ts`).
 
+## Trò chơi rèn não 🧠
+
+**Khác → 🧠 Trò chơi rèn não** có 8 trò: Lật thẻ nhớ, Tính nhanh, Màu chữ đánh lừa, Vườn hoa nhớ nhạc, Săn số, Trượt ô, Mắt tinh, Nhớ chỗ sao. Mỗi ngày Bông chọn 3 trò làm "bài tập não hôm nay", có chuỗi ngày chơi và kỷ lục từng trò (lưu trên máy, không cần mạng, không tốn lượt AI). Nút 🔊 để tắt/bật âm thanh.
+
 ## Trang trí ngày lễ 🎄
 
 App tự đổi trang trí theo dịp: Noel (cây thông, tuyết rơi, dây đèn, Bông đội mũ ông già Noel + khăn quàng), Năm mới (pháo hoa), Tết (lồng đèn, hoa mai, bánh chưng, lì xì), Valentine, 8/3, 20/10, Trung thu (trăng, lồng đèn ông sao), Halloween và sinh nhật mình. Có thiệp chúc trên màn Hôm nay (bấm ✕ để ẩn trong ngày). Chọn theme hoặc tắt hiệu ứng ở **Cài đặt → Trang trí lễ**. Ngày Tết và Trung thu âm lịch đã ghi sẵn đến 2032.

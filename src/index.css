@@ -402,3 +402,35 @@ select {
 }
 [data-garland='short'] .safe-top { padding-top: calc(max(16px, env(safe-area-inset-top)) + 20px); }
 [data-garland='tall'] .safe-top { padding-top: calc(max(16px, env(safe-area-inset-top)) + 40px); }
+
+/* ---- Trò chơi: thẻ lật ---- */
+.flip-card { perspective: 700px; }
+.flip-inner {
+  position: relative; display: block; width: 100%; height: 100%;
+  transition: transform 0.38s cubic-bezier(0.3, 1.4, 0.5, 1);
+  transform-style: preserve-3d;
+}
+.flip-card[data-open='true'] .flip-inner { transform: rotateY(180deg); }
+.flip-back, .flip-front {
+  position: absolute; inset: 0; display: grid; place-items: center;
+  border-radius: 18px; backface-visibility: hidden; -webkit-backface-visibility: hidden;
+  box-shadow: 0 3px 10px rgba(200, 150, 200, 0.18);
+}
+.flip-back {
+  background:
+    radial-gradient(circle at 30% 30%, rgba(255,255,255,0.55) 0 7%, transparent 8%) 0 0 / 22px 22px,
+    linear-gradient(145deg, #F7A8C8, #C9A8FF);
+  border: 3px solid rgba(255,255,255,0.75);
+}
+.flip-back::after { content: '♡'; color: rgba(255,255,255,0.9); font-size: 26px; font-weight: 800; }
+.flip-front { background: var(--card-solid); border: 2px solid var(--line); transform: rotateY(180deg); }
+.match-glow { animation: match-glow 0.6s ease-out; border-color: var(--ok); background: var(--ok-soft); }
+@keyframes match-glow {
+  0% { box-shadow: 0 0 0 0 rgba(143, 211, 182, 0.9); transform: rotateY(180deg) scale(1); }
+  50% { transform: rotateY(180deg) scale(1.08); }
+  100% { box-shadow: 0 0 0 14px rgba(143, 211, 182, 0); transform: rotateY(180deg) scale(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .flip-inner { transition: none; }
+  .match-glow { animation: none; }
+}
