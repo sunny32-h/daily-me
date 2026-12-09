@@ -7,6 +7,7 @@ import AddTaskSheet from '../tasks/AddTaskSheet'
 import { todayKey } from '../../lib/date'
 import { useVoice } from '../../lib/useVoice'
 import { InboxSortButton } from '../bong/AiBits'
+import { autoFile } from '../ask/ask'
 
 export async function addInbox(text: string) {
   const lines = text
@@ -15,6 +16,7 @@ export async function addInbox(text: string) {
     .filter(Boolean)
   const now = Date.now()
   await db.inboxItems.bulkAdd(lines.map((t, i) => ({ text: t, createdAt: now + i, processed: 0 as const })))
+  void autoFile(lines.join('\n'), 'note')
   return lines.length
 }
 

@@ -35,6 +35,9 @@ function set(p: Partial<Status>) {
   status = { ...status, ...p }
   subs.forEach((f) => f())
 }
+export function syncState(): SyncState {
+  return status.state
+}
 export function useSyncStatus(): Status {
   return useSyncExternalStore(
     (cb) => {

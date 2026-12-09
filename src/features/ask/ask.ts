@@ -7,7 +7,7 @@ import { loadSettings, setSetting, type Settings } from '../../db/settings'
 import { addTask, updateDay } from '../../db/days'
 import { addTx } from '../../db/money'
 import { isScheduled } from '../../db/habits'
-import { ask, parseJson } from '../../lib/ai'
+import { ask, hasKeyNow, inCooldown, parseJson } from '../../lib/ai'
 import { voiceOf } from '../../lib/bong'
 import { prettyDate, shiftKey, todayKey } from '../../lib/date'
 import { fmtMoney } from '../../lib/money'
@@ -120,7 +120,16 @@ const DATE = /^\d{4}-\d{2}-\d{2}$/
 const HM = /^([01]\d|2[0-3]):[0-5]\d$/
 const num = (x: unknown, lo: number, hi: number) => (typeof x === 'number' && isFinite(x) && x >= lo && x <= hi ? Math.round(x) : undefined)
 
-export async function fileAnswers(qa: { q: string; a: string }[]): Promise<{ reply: string; done: string[]; undo: Undo }> {
+type ActT = Act['t']
+interface FileOpts {
+  /** Nguồn lời kể: trả lời Bông hỏi, tin nhắn chat hay ghi chú nhanh */
+  source?: 'ask' | 'chat' | 'note'
+  /** Chỉ cho phép các loại thao tác này */
+  allow?: ActT[]
+}
+
+export async function fileAnswers(qa: { q: string; a: string }[], opts: FileOpts = {}): Promise<{ reply: string; done: string[]; undo: Undo }> {
+  const source = opts.source ?? 'ask'
   const s = await loadSettings()
   const v = voiceOf(s)
   const today = todayKey()
@@ -129,7 +138,16 @@ export async function fileAnswers(qa: { q: string; a: string }[]): Promise<{ rep
     .filter((x) => x.a.trim())
     .map((x) => (x.q ? `Bông hỏi: ${x.q}\n${v.P} trả lời: ${x.a.trim()}` : `${v.P} kể thêm: ${x.a.trim()}`))
     .join('\n\n')
-  const sys = `Em là bộ phận sắp xếp dữ liệu của app Daily Me. Đọc câu trả lời của người dùng rồi chuyển thành danh sách thao tác ghi dữ liệu.
+  const already = await alreadyLogged(today)
+  const srcRule =
+    source === 'chat'
+      ? `\nĐây là TIN NHẮN người dùng vừa chat với Bông (kèm câu Bông nói ngay trước, nếu có). Phần lớn tin nhắn chỉ là trò chuyện → trả về "actions": [] . Chỉ ghi khi người dùng KỂ RÕ một điều đã xảy ra / số liệu cụ thể (giờ ngủ dậy, mood, đã uống nước, đã tiêu tiền, đã tập, đã làm thói quen…) hoặc NHỜ nhớ một việc/lịch hẹn. Không ghi câu hỏi, giả định, ý định mơ hồ ("chắc mai đi gym"). Không viết nhật ký từ chat.`
+      : source === 'note'
+        ? `\nĐây là GHI CHÚ NHANH người dùng vừa quăng vào Inbox (việc cần làm, khoản tiền… sẽ được phân loại riêng). Chỉ trích ra thông tin về bản thân/hôm nay (giờ ngủ dậy, mood, năng lượng, nước, đã tập, thói quen đã làm, sở thích, người quen, phim/sách). Không có thì "actions": [] .`
+        : ''
+  const allowNote = opts.allow ? `\nCHỈ được dùng các loại: ${opts.allow.join(', ')}.` : ''
+  const sys = `Em là bộ phận sắp xếp dữ liệu của app Daily Me. Đọc lời người dùng rồi chuyển thành danh sách thao tác ghi dữ liệu.${srcRule}${allowNote}
+Đã ghi sẵn trong app (KHÔNG ghi trùng; chỉ ghi khi người dùng nói thông tin mới khác đi): ${already}
 Hôm nay là ${today} (${prettyDate(today)}), bây giờ ${new Date().toTimeString().slice(0, 5)}. "Hôm qua" = ${shiftKey(today, -1)}, "mai" = ${shiftKey(today, 1)}.
 Giấc ngủ: giấc ngủ GẦN NHẤT kết thúc hôm nay (kể cả ngủ ngày, vd ngủ 9h sáng dậy 18h) ghi vào ngày hôm nay với sleepStart/sleepEnd đúng giờ người dùng nói.
 Các loại thao tác (chỉ dùng khi người dùng THỰC SỰ nói tới, không đoán bừa):
@@ -144,7 +162,7 @@ Các loại thao tác (chỉ dùng khi người dùng THỰC SỰ nói tới, kh
 - {"t":"fact","text":"điều về người dùng đáng nhớ lâu dài (sở thích, món ăn, tính cách, người quan trọng…), viết ngắn ở ngôi thứ ba: 'Thích ăn phở'"}
 Không ghi cân nặng. Không ghi gì về kinh nguyệt.
 Chỉ trả về JSON: {"actions":[...],"reply":"1–2 câu Bông (xưng em, gọi ${v.you}) cảm ơn và nhắc ngắn đã ghi những gì, dễ thương, không phán xét"}`
-  remember(text)
+  if (source === 'ask') remember(text)
   const j = parseJson<{ actions?: Act[]; reply?: string }>(await ask(sys, [{ role: 'user', text }], { json: true, temperature: 0.2 }))
   if (!j) throw new Error('Em đọc chưa hiểu, mình viết lại giúp em nha 🥺')
 
@@ -155,6 +173,8 @@ Chỉ trả về JSON: {"actions":[...],"reply":"1–2 câu Bông (xưng em, g�
   const facts: string[] = []
 
   for (const a of j.actions ?? []) {
+    if (!a || (opts.allow && !opts.allow.includes(a.t))) continue
+    if (source !== 'ask' && a.t === 'day') delete a.journal
     try {
       if (a.t === 'day') {
         const d = okDate(a.date)
@@ -164,8 +184,11 @@ Chỉ trả về JSON: {"actions":[...],"reply":"1–2 câu Bông (xưng em, g�
         const energy = num(a.energy, 1, 5)
         if (mood) (p.mood = mood), done.push(`🌈 Mood: ${['', 'Tệ', 'Buồn', 'Bình thường', 'Vui', 'Rất vui'][mood]}`)
         if (energy) (p.energy = energy), done.push(`🔋 Năng lượng ${energy}/5`)
-        if (a.sleepStart && HM.test(a.sleepStart) && a.sleepEnd && HM.test(a.sleepEnd))
-          (p.sleepStart = a.sleepStart), (p.sleepEnd = a.sleepEnd), done.push(`😴 Ngủ ${a.sleepStart} → ${a.sleepEnd}`)
+        const ss = a.sleepStart && HM.test(a.sleepStart) ? a.sleepStart : undefined
+        const se = a.sleepEnd && HM.test(a.sleepEnd) ? a.sleepEnd : undefined
+        if (ss) p.sleepStart = ss
+        if (se) p.sleepEnd = se
+        if (ss || se) done.push(ss && se ? `😴 Ngủ ${ss} → ${se}` : ss ? `😴 Đi ngủ lúc ${ss}` : `😴 Dậy lúc ${se}`)
         const water = num(a.water, 0, 20)
         if (water !== undefined) (p.water = water), done.push(`💧 ${water} ly nước`)
         const steps = num(a.steps, 0, 100000)
@@ -247,6 +270,48 @@ Chỉ trả về JSON: {"actions":[...],"reply":"1–2 câu Bông (xưng em, g�
     }
   }
   return { reply: j.reply?.trim() || `Em ghi lại hết rồi nha ${v.you} 🐰`, done, undo }
+}
+
+/** Những gì hôm nay đã có, để Bông khỏi ghi trùng. */
+async function alreadyLogged(today: string): Promise<string> {
+  const log = await db.dayLogs.get(today)
+  const tx = await db.transactions.where('date').equals(today).toArray()
+  const tasks = await db.tasks.where('date').between(today, shiftKey(today, 7), true, true).toArray()
+  const parts = [
+    log?.sleepStart || log?.sleepEnd ? `ngủ ${log.sleepStart ?? '?'}→${log.sleepEnd ?? '?'}` : '',
+    log?.mood ? `mood ${log.mood}` : '',
+    log?.energy ? `năng lượng ${log.energy}` : '',
+    log?.water ? `${log.water} ly nước` : '',
+    tx.length ? `chi tiêu hôm nay: ${tx.map((t) => `${fmtMoney(t.amount)} ${t.note ?? t.category}`).join(', ')}` : '',
+    tasks.length ? `việc sắp tới: ${tasks.slice(0, 15).map((t) => `${t.title} (${t.date})`).join(', ')}` : '',
+  ].filter(Boolean)
+  return parts.join('; ') || '(chưa có gì)'
+}
+
+/* ---------- 4. Bông tự đọc tin nhắn / ghi chú rồi tự ghi vào đúng mục ---------- */
+type AutoListener = (r: { done: string[]; undo: Undo; source: 'chat' | 'note' }) => void
+const autoSubs = new Set<AutoListener>()
+export function onAutoFiled(f: AutoListener) {
+  autoSubs.add(f)
+  return () => void autoSubs.delete(f)
+}
+// chỉ khi chạy thử trên máy: cho phép giả lập thông báo
+if (import.meta.env.DEV) (window as unknown as { __autoFiled: AutoListener }).__autoFiled = (r) => autoSubs.forEach((f) => f(r))
+const NOTE_ALLOW: ActT[] = ['day', 'habit', 'workout', 'fact', 'person', 'media']
+
+/** Chạy ngầm sau khi mình nhắn Bông hoặc quăng ghi chú: có thông tin gì ghi được thì Bông tự ghi, rồi báo nhỏ + cho hoàn tác. */
+export async function autoFile(text: string, source: 'chat' | 'note', prevBong?: string) {
+  try {
+    const t = text.trim()
+    if (t.length < 4 || !hasKeyNow() || inCooldown() || !navigator.onLine) return
+    const s = await loadSettings()
+    if (source === 'note' && !s.aiShare.tasks) return
+    const qa = [{ q: prevBong ? prevBong.slice(0, 400) : '', a: t }]
+    const r = await fileAnswers(qa, { source, allow: source === 'note' ? NOTE_ALLOW : undefined })
+    if (r.done.length) autoSubs.forEach((f) => f({ done: r.done, undo: r.undo, source }))
+  } catch {
+    /* chạy ngầm: lỗi thì thôi, không làm phiền */
+  }
 }
 
 /** Hoàn tác lần ghi vừa rồi. */

@@ -6,6 +6,7 @@ import { useTheme } from './lib/theme'
 import Onboarding from './features/onboarding/Onboarding'
 import BottomNav from './components/BottomNav'
 import { ToastHost } from './components/ui'
+import AutoFiledNotice from './components/AutoFiledNotice'
 import TodayPage from './features/today/TodayPage'
 import PlanPage from './features/plan/PlanPage'
 import MemoriesPage from './features/memories/MemoriesPage'
@@ -57,6 +58,7 @@ export default function App() {
   return (
     <HashRouter>
       <ToastHost />
+      <AutoFiledNotice />
       <HolidayLayer />
       <MusicSync />
       <Reminders />

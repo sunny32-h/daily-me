@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { autoFile } from '../ask/ask'
 import { Link, useSearchParams } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db, type AiChat, type ChatMode } from '../../db/db'
@@ -53,6 +54,8 @@ export default function ChatPage() {
         history.map((m) => ({ role: m.role === 'user' ? 'user' : 'model', text: m.text })),
       )
       await db.aiChats.add({ mode, role: 'bong', text: reply, createdAt: Date.now() })
+      // Bông tự xem trong tin nhắn có gì ghi được (giờ dậy, tiền, nước…) rồi ghi vào đúng mục
+      void autoFile(q, 'chat', [...(msgs ?? [])].reverse().find((m) => m.role === 'bong')?.text)
     } catch (e) {
       toast(e instanceof AiError ? e.message : 'Em bị lỗi xíu, thử lại nha 🥺')
     } finally {

@@ -4,7 +4,7 @@
  * Muốn dùng thì phải đăng nhập. Giới hạn lượt/ngày tuỳ biến DAILY_LIMIT trên máy chủ (mặc định không giới hạn).
  */
 import { cloudReady, sb } from '../sync/supabase'
-import { useSyncStatus } from '../sync/sync'
+import { syncState, useSyncStatus } from '../sync/sync'
 
 /** Thứ tự model chị chọn: Flash Lite cho nhanh + nhiều lượt; hết lượt / Google bận thì tự xuống model kế tiếp. */
 export const MODEL_CHAIN = [
@@ -46,6 +46,12 @@ export function getModel(): string {
 export function useHasKey(): boolean {
   const st = useSyncStatus()
   return cloudReady && st.state !== 'off' && st.state !== 'signed-out'
+}
+
+/** Như useHasKey nhưng dùng được ngoài React. */
+export function hasKeyNow(): boolean {
+  const st = syncState()
+  return cloudReady && st !== 'off' && st !== 'signed-out'
 }
 
 /** Vừa bị báo hết lượt → tạm không tự gọi AI trong 15 phút. */
