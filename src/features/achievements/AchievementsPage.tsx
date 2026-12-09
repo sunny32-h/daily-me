@@ -1,7 +1,10 @@
 import { useEffect } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '../../db/db'
-import Bong from '../../components/Bong'
+import Bong, { posePic } from '../../components/Bong'
+
+const badgePics = import.meta.glob('../../assets/badges/*.png', { eager: true, import: 'default' }) as Record<string, string>
+const badgePic = (id: string) => badgePics[`../../assets/badges/${id}.png`]
 import { Bar, SubPage, toast } from '../../components/ui'
 import { useVoice } from '../../lib/useVoice'
 import { BADGES, computeStats, stageOf, STAGES, syncBadges, type Stats } from './stats'
@@ -42,7 +45,7 @@ export default function AchievementsPage() {
         <div className="mt-4 flex w-full justify-between">
           {STAGES.map((s, i) => (
             <span key={s.name} className={`flex flex-col items-center text-[11px] font-bold ${i <= st.index ? '' : 'opacity-35'}`}>
-              <span className="text-2xl">{s.icon}</span>
+              {posePic(s.pose) ? <img src={posePic(s.pose)} alt="" className="h-11 w-11 object-contain" /> : <span className="text-2xl">{s.icon}</span>}
               {s.name.replace('Bé ', '')}
               <span className="text-ink-soft">{s.min}+</span>
             </span>
@@ -69,7 +72,11 @@ export default function AchievementsPage() {
                 )
               }
             >
-              <span className="text-3xl">{b.icon}</span>
+              {badgePic(b.id) ? (
+                <img src={badgePic(b.id)} alt="" className={`h-16 w-16 object-contain ${done ? 'drop-shadow-sm' : ''}`} />
+              ) : (
+                <span className="text-3xl">{b.icon}</span>
+              )}
               <span className="text-[12px] leading-tight font-extrabold">{b.name}</span>
               {!done && (
                 <span className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-pink-soft">

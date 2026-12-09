@@ -5,7 +5,7 @@ import { moodInfo } from '../lib/mood'
 import { useNavigate } from 'react-router-dom'
 import { IconBack } from './icons'
 import Md, { stripJson } from '../features/bong/Md'
-import { EmoLabel } from './Emo'
+import { EmoLabel, iconPic } from './Emo'
 
 /* ---------- Bảng trượt từ dưới lên ---------- */
 export function Sheet({
@@ -212,6 +212,18 @@ export function BongSays({
 /* ---------- Mặt mood tròn ---------- */
 export function MoodFace({ mood, size = 40 }: { mood: number; size?: number }) {
   const info = moodInfo(mood)!
+  const face = iconPic(`mood-${mood}`)
+  if (face)
+    return (
+      <span
+        role="img"
+        aria-label={info.label}
+        className="inline-grid shrink-0 place-items-center overflow-hidden rounded-full"
+        style={{ width: size, height: size, background: info.color }}
+      >
+        <img src={face} alt="" draggable={false} className="w-[96%] translate-y-[4%] object-contain select-none" />
+      </span>
+    )
   const ink = '#5A4862'
   const mouth: Record<number, string> = {
     5: 'M13 23 q7 9 14 0',

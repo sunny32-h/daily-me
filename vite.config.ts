@@ -32,7 +32,7 @@ export default defineConfig({
         // ảnh Bông vẽ tay: tải lần đầu rồi giữ lại, mất mạng vẫn thấy Bông
         runtimeCaching: [
           {
-            urlPattern: ({ url }) => /\/assets\/[^/]+\.png$/.test(url.pathname),
+            urlPattern: ({ url }) => /\/assets\/[^/]+\.(png|jpg)$/.test(url.pathname),
             handler: 'CacheFirst',
             options: { cacheName: 'bong-art', expiration: { maxEntries: 80 } },
           },

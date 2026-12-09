@@ -8,10 +8,10 @@ import type { BongPose } from '../../components/Bong'
 
 /* ---------------- Bông lớn lên ---------------- */
 export const STAGES: { min: number; name: string; icon: string; pose: BongPose; size: number }[] = [
-  { min: 0, name: 'Bé xíu', icon: '🍼', pose: 'sleep', size: 96 },
-  { min: 7, name: 'Bé con', icon: '🌱', pose: 'hello', size: 118 },
-  { min: 30, name: 'Bé lớn', icon: '🌸', pose: 'happy-jump', size: 138 },
-  { min: 100, name: 'Bé vương miện', icon: '👑', pose: 'crown', size: 150 },
+  { min: 0, name: 'Bé xíu', icon: '🍼', pose: 'stage-0', size: 110 },
+  { min: 7, name: 'Bé con', icon: '🌱', pose: 'stage-1', size: 124 },
+  { min: 30, name: 'Bé lớn', icon: '🌸', pose: 'stage-2', size: 140 },
+  { min: 100, name: 'Bé vương miện', icon: '👑', pose: 'stage-3', size: 156 },
 ]
 
 export function stageOf(days: number) {

@@ -35,8 +35,14 @@ const EXTRA = {
   spa: 'flower',
   wish: 'star-cloud',
   cake: 'happy-jump',
+  'stage-0': 'sleep',
+  'stage-1': 'hello',
+  'stage-2': 'happy-jump',
+  'stage-3': 'crown',
 } as const satisfies Record<string, BasePose>
 export type BongPose = BasePose | keyof typeof EXTRA
+/** Ảnh tư thế (nếu có) để dùng ngoài <Bong>. */
+export const posePic = (p: BongPose) => pic(p)
 const basePose = (p: BongPose): BasePose => (p in EXTRA ? EXTRA[p as keyof typeof EXTRA] : (p as BasePose))
 
 const pngs = import.meta.glob('../assets/bong/*.png', { eager: true, import: 'default' }) as Record<

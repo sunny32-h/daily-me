@@ -73,6 +73,10 @@ function moodSub(m: BongMood, id: HolidayId, n: number) {
   return n > 0 ? `${when}. Lo sống cho đàng hoàng đi rồi hẵng tính chơi 🙄` : `${when}, mà nhìn chị kìa 🙄`
 }
 
+/** Tranh vẽ tay cho từng dịp (src/assets/holiday/<id>.jpg); chưa có thì dùng cảnh vẽ code. */
+const ART = import.meta.glob('../../assets/holiday/*.jpg', { eager: true, import: 'default' }) as Record<string, string>
+const ART_DARK = new Set<HolidayId>(['newyear', 'midautumn', 'halloween'])
+
 /** Thiệp trang trí lễ trên màn Hôm nay (bấm ✕ để ẩn trong hôm nay). */
 export default function HolidayBanner() {
   const { h } = useCurrentHoliday()
@@ -84,10 +88,15 @@ export default function HolidayBanner() {
   const [hidden, setHidden] = useState(() => !!localStorage.getItem(key))
   if (!h || hidden) return null
   const n = daysTo(h)
-  const dark = darkScene(h.id)
+  const art = ART[`../../assets/holiday/${h.id}.jpg`]
+  const dark = art ? ART_DARK.has(h.id) : darkScene(h.id)
   return (
     <section className="pop-in relative mt-4 h-[176px] overflow-hidden rounded-[24px] shadow-sm">
-      <Scene id={h.id} year={h.main(new Date()).getFullYear()} />
+      {art ? (
+        <img src={art} alt="" aria-hidden className="absolute inset-0 h-full w-full object-cover object-right" />
+      ) : (
+        <Scene id={h.id} year={h.main(new Date()).getFullYear()} />
+      )}
       <div className={`relative z-[1] max-w-[58%] p-4 ${dark ? 'text-white' : 'text-[#5A3550]'}`} style={dark ? { textShadow: '0 1px 6px rgba(0,0,0,0.35)' } : undefined}>
         <p className={`text-[12px] font-extrabold tracking-wide uppercase ${dark ? 'text-[#FFE08A]' : 'text-[#D9578A]'}`}>
           {h.emoji} {h.name}
