@@ -8,7 +8,7 @@ import { db, type DayLog } from '../../db/db'
 import { loadSettings, type Settings } from '../../db/settings'
 import { ask, inCooldown, parseJson } from '../../lib/ai'
 import { shiftKey, sleepMinutes, todayKey } from '../../lib/date'
-import { isMood, setAutoMood, type BongMood } from '../../lib/bongMood'
+import { setAutoMood, toMood, type BongMood } from '../../lib/bongMood'
 import { brain, persona } from '../bong/context'
 import { GAMES } from '../games/catalog'
 
@@ -167,8 +167,10 @@ Hôm nay: ${log ? JSON.stringify({ mood: log.mood, energy: log.energy, ngủ: lo
 
 Dữ liệu người dùng (đọc hết, kể cả ghi chú nhanh và tin nhắn chat):
 ${await brain(s)}`
-  const j = parseJson<HomePlan & { bong?: { mood?: string; why?: string } }>(await ask(sys, [{ role: 'user', text: 'Sắp xếp trang chủ hôm nay giúp mình nha' }], { json: true, temperature: 0.7 }))
-  if (j?.bong && isMood(j.bong.mood)) applyMood(j.bong.mood, String(j.bong.why ?? ''), log)
+  const j = parseJson<HomePlan & { bong?: { mood?: string; why?: string } | string }>(await ask(sys, [{ role: 'user', text: 'Sắp xếp trang chủ hôm nay giúp mình nha' }], { json: true, temperature: 0.7 }))
+  const bm = j?.bong && typeof j.bong === 'object' ? toMood(j.bong.mood) : toMood(j?.bong)
+  if (bm) applyMood(bm, String((j?.bong as { why?: string })?.why ?? ''), log)
+  else await localMood(log)
   const ids = new Set(list.map((t) => t.id))
   const picks = (j?.picks ?? []).filter((p) => p && ids.has(p.id) && typeof p.why === 'string').slice(0, 4)
   if (!picks.length) throw new Error('no picks')

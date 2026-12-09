@@ -14,6 +14,15 @@ export const MOOD_INFO: Record<BongMood, { label: string; emoji: string; chip: s
   gian: { label: 'Giận', emoji: '💢', chip: 'Bông đang giận' },
 }
 export const isMood = (x: unknown): x is BongMood => x === 'hien' || x === 'kho-chiu' || x === 'gian'
+/** Đọc tính khí AI trả về, chấp nhận cả "hiền", "Khó chịu", "kho_chiu", "giận dữ"… */
+export function toMood(x: unknown): BongMood | null {
+  if (typeof x !== 'string') return null
+  const t = x.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').toLowerCase()
+  if (t.includes('gian') || t.includes('angry')) return 'gian'
+  if (t.includes('kho') || t.includes('annoy')) return 'kho-chiu'
+  if (t.includes('hien') || t.includes('gentle') || t.includes('kind')) return 'hien'
+  return null
+}
 
 const KEY = 'dm-bong-mood'
 const MODE_KEY = 'dm-bong-mood-mode'
