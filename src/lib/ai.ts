@@ -6,13 +6,13 @@
 import { cloudReady, sb } from '../sync/supabase'
 import { useSyncStatus } from '../sync/sync'
 
-/** Thứ tự model chị chọn: 3.8 Flash cho nhanh; hết lượt / Google bận thì tự xuống model kế tiếp. */
+/** Thứ tự model chị chọn: Flash Lite cho nhanh + nhiều lượt; hết lượt / Google bận thì tự xuống model kế tiếp. */
 export const MODEL_CHAIN = [
+  'gemini-flash-lite-latest',
+  'gemini-3.5-flash-lite',
   'gemini-3.8-flash',
   'gemini-flash-latest',
   'gemini-4-hydrogen',
-  'gemini-4-neon',
-  'gemini-4-argon',
 ]
 const SKIP_STORE = 'dm-ai-skip2' // { "model" hoặc "model+search": thời điểm (ms) hết bỏ qua }
 
