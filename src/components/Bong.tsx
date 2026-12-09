@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { hidesBow, WearMid, WearTop } from './BongWear'
 import { useCurrentHoliday, type Wear } from '../features/holiday/holidays'
 import { useBongMood, type BongMood } from '../lib/bongMood'
@@ -56,6 +56,47 @@ function pngFor(pose: BongPose, mood: BongMood, wear?: Wear | null): string | un
   if (mood !== 'hien') return pic(`${pose}--${mood}`) ?? pic(`hello--${mood}`)
   if (wear && (pose === 'hello' || pose === 'happy-jump')) return pic(`holiday-${wear}`) ?? pic(pose)
   return pic(pose)
+}
+
+/** Khung hình để Bông chớp mắt + nhép miệng (chỉ tư thế chào, lúc hiền). */
+const FRAMES = { open: pic('hello'), talk: pic('hello-talk'), blink: pic('hello-blink') }
+type Frame = keyof typeof FRAMES
+const reduced = () => typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches
+
+function useFrame(on: boolean, talking?: boolean): Frame {
+  const [f, setF] = useState<Frame>('open')
+  useEffect(() => {
+    if (!on || reduced()) return setF('open')
+    let t: ReturnType<typeof setTimeout>
+    if (talking) {
+      // nhép miệng: mở/khép không đều cho tự nhiên
+      const step = (k: number) => {
+        setF(k % 2 ? 'talk' : 'open')
+        t = setTimeout(() => step(k + 1), 110 + Math.random() * 90)
+      }
+      step(1)
+    } else {
+      // thỉnh thoảng chớp mắt, có lúc chớp hai lần
+      const wait = () => {
+        t = setTimeout(blink, 2600 + Math.random() * 3200)
+      }
+      const blink = () => {
+        setF('blink')
+        t = setTimeout(() => {
+          setF('open')
+          if (Math.random() < 0.25) t = setTimeout(() => {
+            setF('blink')
+            t = setTimeout(() => { setF('open'); wait() }, 140)
+          }, 160)
+          else wait()
+        }, 150)
+      }
+      setF('open')
+      wait()
+    }
+    return () => clearTimeout(t)
+  }, [on, talking])
+  return f
 }
 
 /** Đồ lễ cài thêm cạnh ảnh khi chưa có ảnh lễ riêng. */
@@ -422,7 +463,11 @@ export default function Bong({
   const { h } = useCurrentHoliday()
   const w = wear === undefined ? h?.wear : wear
   const png = pngFor(pose, m, w)
-  const badge = png && w && m === 'hien' && !png.includes(`holiday-${w}`) ? WEAR_BADGE[w] : null
+  // Bông "sống": đang nói thì quay sang chào + nhép miệng; Bông trong ô thoại (talking có truyền) ở tư thế chào thì chớp mắt, kể cả dịp lễ
+  const hasFrames = !!FRAMES.open && !!FRAMES.talk && !!FRAMES.blink
+  const animated = hasFrames && m === 'hien' && (!!talking || (pose === 'hello' && (talking !== undefined || png === FRAMES.open)))
+  const frame = useFrame(animated, talking)
+  const badge = png && w && m === 'hien' && (animated || !png.includes(`holiday-${w}`)) ? WEAR_BADGE[w] : null
   return (
     <div
       className={`relative shrink-0 ${m === 'gian' ? 'bong-fume' : ''} ${className}`}
@@ -432,7 +477,20 @@ export default function Bong({
       {/* chạm vào Bông → Bông nhảy lên + thả tim */}
       <div key={hop} className={`h-full w-full ${hop ? 'bong-hop' : ''}`}>
         <div className={`h-full w-full ${talking ? 'bong-talk' : 'bong-idle'}`}>
-          {png ? (
+          {animated ? (
+            <div className="relative h-full w-full" role="img" aria-label="Bé Bông">
+              {(Object.keys(FRAMES) as Frame[]).map((k) => (
+                <img
+                  key={k}
+                  src={FRAMES[k]}
+                  alt=""
+                  draggable={false}
+                  className="absolute inset-0 h-full w-full object-contain select-none"
+                  style={{ opacity: frame === k ? 1 : 0 }}
+                />
+              ))}
+            </div>
+          ) : png ? (
             <img src={png} alt="Bé Bông" className="h-full w-full object-contain select-none" draggable={false} />
           ) : (
             <BongSvg pose={pose} wear={w} mood={m} />
