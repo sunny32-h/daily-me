@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import Emo from '../../components/Emo'
 import { Sheet, toast } from '../../components/ui'
 import { MoodSheet } from '../today/CheckInSheets'
 import AddTaskSheet from '../tasks/AddTaskSheet'
@@ -45,7 +46,7 @@ export default function QuickAddSheet({ open, onClose }: { open: boolean; onClos
                 a.run()
               }}
             >
-              <span className="text-3xl">{a.icon}</span>
+              <Emo e={a.icon} size={40} />
               <span className="text-center text-sm leading-tight font-extrabold">{a.label}</span>
             </button>
           ))}

@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom'
 import { PageTitle, toast } from '../../components/ui'
 import Bong from '../../components/Bong'
+import Emo from '../../components/Emo'
 import { useVoice } from '../../lib/useVoice'
 
 interface Tile {
@@ -26,7 +27,7 @@ const groups: { title: string; tiles: Tile[] }[] = [
     title: 'Cuộc sống',
     tiles: [
       { icon: '💰', label: 'Tiền', to: '/tien' },
-      { icon: '📚', label: 'Sách/Phim', to: '/sach-phim' },
+      { icon: '🎬', label: 'Sách/Phim', to: '/sach-phim' },
       { icon: '🫙', label: 'Mục tiêu & Wish jar', to: '/muc-tieu' },
       { icon: '🎂', label: 'Người quen', to: '/nguoi-quen' },
       { icon: '📰', label: 'Tin tức & chứng khoán', to: '/tin-tuc' },
@@ -57,7 +58,7 @@ export default function MorePage() {
             {g.tiles.map((t) => {
               const inner = (
                 <>
-                  <span className="text-3xl">{t.icon}</span>
+                  <Emo e={t.icon} size={40} />
                   <span className="text-center text-[13px] leading-tight font-extrabold">{t.label}</span>
                   {t.batch && <span className="text-[11px] text-ink-soft">đợt {t.batch}</span>}
                 </>

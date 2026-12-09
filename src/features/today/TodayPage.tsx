@@ -26,6 +26,7 @@ import { countDaysUsed, stageOf } from '../achievements/stats'
 import { HabitRow } from '../plan/HabitsTab'
 import { isScheduled, useHabitDone, useHabits, useHabitStreaks } from '../../db/habits'
 import { IconChevron, IconPlus } from '../../components/icons'
+import Emo from '../../components/Emo'
 import BongLive from '../bong/BongLive'
 import BongPicksCard from './BongPicksCard'
 import AlertCard from './AlertCard'
@@ -205,7 +206,7 @@ export default function TodayPage({ settings }: { settings: Settings }) {
         <h2 className="mb-2 px-1 text-lg font-extrabold">Check-in nhanh</h2>
         <div className="grid grid-cols-4 gap-2">
           <CheckBtn label="Mood" sub={mood?.label} onClick={() => setSheet('mood')} filled={!!mood}>
-            {log.mood ? <MoodFace mood={log.mood} size={34} /> : <span className="text-[28px]">🌈</span>}
+            {log.mood ? <MoodFace mood={log.mood} size={34} /> : <Emo e="🌈" size={34} />}
           </CheckBtn>
           <CheckBtn
             label="Năng lượng"
@@ -213,7 +214,7 @@ export default function TodayPage({ settings }: { settings: Settings }) {
             onClick={() => setSheet('energy')}
             filled={!!log.energy}
           >
-            <span className="text-[28px]">⚡</span>
+            <Emo e="⚡" size={34} />
           </CheckBtn>
           <CheckBtn
             label="Ngủ"
@@ -221,7 +222,7 @@ export default function TodayPage({ settings }: { settings: Settings }) {
             onClick={() => setSheet('sleep')}
             filled={!!sleep}
           >
-            <span className="text-[28px]">🌙</span>
+            <Emo e="🌙" size={34} />
           </CheckBtn>
           <CheckBtn
             label="Nước"
@@ -232,12 +233,12 @@ export default function TodayPage({ settings }: { settings: Settings }) {
               toast(w >= 8 ? `Đủ ${w}/8 ly rồi! ${v.P} giỏi quá 💧✨` : `Ực ực! ${w}/8 ly rồi nè 💧`)
             }}
           >
-            <span className="text-[28px]">💧</span>
+            <Emo e="💧" size={34} />
           </CheckBtn>
         </div>
         <WaterCups water={water} onSet={(n) => updateDay(date, { water: n })} />
         <Link to="/an-uong" className="card bounce mt-2 flex items-center gap-3 px-4 py-3">
-          <span className="text-2xl">🍽️</span>
+          <Emo e="🍽️" size={34} />
           <span className="min-w-0 flex-1">
             <span className="block font-extrabold">Hôm nay ăn gì</span>
             <span className="block truncate text-[13px] text-ink-soft">

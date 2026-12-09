@@ -5,6 +5,7 @@ import { moodInfo } from '../lib/mood'
 import { useNavigate } from 'react-router-dom'
 import { IconBack } from './icons'
 import Md, { stripJson } from '../features/bong/Md'
+import { EmoLabel } from './Emo'
 
 /* ---------- Bảng trượt từ dưới lên ---------- */
 export function Sheet({
@@ -266,7 +267,7 @@ export function Tabs<T extends string>({
           }`}
           onClick={() => onChange(t.id)}
         >
-          {t.label}
+          <EmoLabel label={t.label} />
         </button>
       ))}
     </div>

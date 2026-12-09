@@ -1,5 +1,6 @@
 /** Thẻ "Hôm nay hợp với…" trên đầu màn Hôm nay: Bông chọn theo tâm trạng mấy ngày qua. */
 import { Link } from 'react-router-dom'
+import Emo from '../../components/Emo'
 import Bong from '../../components/Bong'
 import type { HomePlan, Target } from './homePlan'
 import { targets } from './homePlan'
@@ -62,7 +63,7 @@ export default function BongPicksCard({ plan, loading, onRefresh, you }: { plan:
                 style={{ background: look.tints[i % look.tints.length], animationDelay: `${i * 60}ms` }}
               >
                 <span className="flex items-center gap-1.5">
-                  <span className="text-2xl leading-none">{t.emoji}</span>
+                  <Emo e={t.emoji} size={30} />
                   <span className="text-[14px] leading-tight font-extrabold">{t.label}</span>
                 </span>
                 <span className="mt-1 text-[12px] leading-snug font-semibold text-[#7A6A85]">{p.why}</span>

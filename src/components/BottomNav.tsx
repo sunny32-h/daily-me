@@ -1,14 +1,15 @@
 import { useState } from 'react'
 import { NavLink } from 'react-router-dom'
 import { IconHome, IconMemory, IconMore, IconPlan, IconPlus } from './icons'
+import { iconPic } from './Emo'
 import QuickAddSheet from '../features/quickadd/QuickAddSheet'
 
 const items = [
-  { to: '/', label: 'Hôm nay', Icon: IconHome },
-  { to: '/sap-xep', label: 'Sắp xếp', Icon: IconPlan },
+  { to: '/', label: 'Hôm nay', Icon: IconHome, pic: iconPic('home') },
+  { to: '/sap-xep', label: 'Sắp xếp', Icon: IconPlan, pic: iconPic('plan') },
   null,
-  { to: '/ky-niem', label: 'Kỷ niệm', Icon: IconMemory },
-  { to: '/khac', label: 'Khác', Icon: IconMore },
+  { to: '/ky-niem', label: 'Kỷ niệm', Icon: IconMemory, pic: iconPic('memory') },
+  { to: '/khac', label: 'Khác', Icon: IconMore, pic: iconPic('more') },
 ]
 
 export default function BottomNav() {
@@ -30,8 +31,22 @@ export default function BottomNav() {
                   `bounce flex flex-col items-center gap-0.5 text-[12px] font-bold ${isActive ? 'text-pink' : 'text-ink-soft'}`
                 }
               >
-                <it.Icon />
-                {it.label}
+                {({ isActive }) => (
+                  <>
+                    {it.pic ? (
+                      <img
+                        src={it.pic}
+                        alt=""
+                        aria-hidden
+                        draggable={false}
+                        className={`h-[30px] w-[30px] object-contain transition-all duration-200 ${isActive ? 'scale-110 -translate-y-0.5' : 'opacity-60 grayscale-[35%]'}`}
+                      />
+                    ) : (
+                      <it.Icon />
+                    )}
+                    {it.label}
+                  </>
+                )}
               </NavLink>
             ) : (
               <div key="plus" className="flex justify-center">
