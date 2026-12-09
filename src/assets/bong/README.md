@@ -22,7 +22,7 @@ Khi có ảnh PNG tự tạo, chỉ cần thả file vào thư mục này với 
 | `thinking.png` | Đang suy nghĩ, tính năng sắp có |
 | `star-cloud.png` | Màn chào đầu tiên |
 
-**Đã có (đợt 1, vẽ bằng ChatGPT):** hello, sleep, study, eat, drink-water, gym, sad-hug, happy-jump, crown.
+**Đã có đủ (vẽ bằng ChatGPT):** 14 tư thế, khó chịu (hello/thinking/sad-hug), giận (hello/thinking/sad-hug), 7 ảnh ngày lễ. Biểu tượng app: `public/bong-icon.png`.
 
 Thêm (không cần sửa code):
 - Tính khí: `<tư-thế>--kho-chiu.png`, `<tư-thế>--gian.png` (thiếu thì dùng `hello--<tính-khí>.png`, không có nữa thì dùng hình vẽ code).

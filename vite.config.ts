@@ -29,6 +29,14 @@ export default defineConfig({
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,woff2,ico}', 'pwa-*.png', 'maskable-*.png', 'apple-touch-icon*.png'],
         navigateFallback: 'index.html',
+        // ảnh Bông vẽ tay: tải lần đầu rồi giữ lại, mất mạng vẫn thấy Bông
+        runtimeCaching: [
+          {
+            urlPattern: ({ url }) => /\/assets\/[^/]+\.png$/.test(url.pathname),
+            handler: 'CacheFirst',
+            options: { cacheName: 'bong-art', expiration: { maxEntries: 80 } },
+          },
+        ],
       },
     }),
   ],
