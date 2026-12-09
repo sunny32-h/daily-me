@@ -7,7 +7,7 @@ import { habitStreak, isScheduled } from '../../db/habits'
 import { fmtDuration, shiftKey, sleepMinutes, todayKey } from '../../lib/date'
 import { fmtMoney, monthKey } from '../../lib/money'
 import { moodInfo } from '../../lib/mood'
-import { chatContext } from './context'
+import { brain } from './context'
 import { gpa } from '../study/StudyTab'
 
 export type PageKey = 'today' | 'money' | 'health' | 'period' | 'habits' | 'study' | 'gym' | 'week'
@@ -23,12 +23,12 @@ const DOWN = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7']
 export const PAGES: Record<PageKey, PageDef> = {
   today: {
     share: [],
-    task: 'Đây là lời Bông nói ở màn Hôm nay, ngay dưới câu chào. Dựa vào dữ liệu (hôm qua, hôm nay, việc hôm nay, chu kỳ nếu có, quy luật), nói 2–3 câu: một nhận xét cụ thể về mấy ngày gần đây + một gợi ý nhỏ cho hôm nay. Nếu gần đây mệt/buồn thì dịu dàng, gợi ý làm ít thôi.',
+    task: 'Đây là lời Bông nói ở màn Hôm nay, ngay dưới câu chào. Đọc hết dữ liệu (giờ ngủ/dậy thật, hôm qua, hôm nay, ghi chú, tin nhắn, việc hôm nay, chu kỳ nếu có, quy luật) rồi nói 2–3 câu đúng lúc này theo nhịp của người dùng (vừa dậy thì chào đầu ngày dù đồng hồ là chiều/tối): một nhận xét cụ thể về mấy ngày gần đây + một gợi ý nhỏ cho hôm nay. Nếu gần đây mệt/buồn thì dịu dàng, gợi ý làm ít thôi.',
     data: async (s) => {
       const today = todayKey()
       const tasks = (await db.tasks.where('date').equals(today).toArray()).filter((t) => t.source !== 'softmode')
-      const lines = [await chatContext(s)]
-      if (s.aiShare.tasks) lines.push(`\n## Việc hôm nay\n${tasks.map((t) => `- [${t.done ? 'x' : ' '}] ${t.time ?? ''} ${t.title}`).join('\n') || '(chưa có)'}`)
+      const lines = [await brain(s)]
+      if (s.aiShare.tasks && !tasks.length) lines.push('\n## Việc hôm nay\n(chưa có)')
       const people = await db.people.toArray()
       const soon = people.filter((p) => p.birthday && within(p.birthday, 3)).map((p) => p.name)
       if (soon.length) lines.push(`Sinh nhật sắp tới (≤3 ngày): ${soon.join(', ')}`)

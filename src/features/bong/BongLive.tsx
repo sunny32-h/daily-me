@@ -4,7 +4,7 @@ import type { BongPose } from '../../components/Bong'
 import { loadSettings, useSettings } from '../../db/settings'
 import { AiError, ask, inCooldown, useHasKey } from '../../lib/ai'
 import { todayKey } from '../../lib/date'
-import { persona } from './context'
+import { persona, todaySig } from './context'
 import { PAGES, type PageKey } from './pageTalk'
 import Md from './Md'
 
@@ -14,7 +14,7 @@ const running = new Map<PageKey, Promise<string>>()
 /** Dọn lời nói cũ của các ngày trước cho nhẹ máy. */
 function sweep() {
   const today = todayKey()
-  for (const k of Object.keys(localStorage)) if (k.startsWith('dm-bong-') && !k.endsWith(today)) localStorage.removeItem(k)
+  for (const k of Object.keys(localStorage)) if (k.startsWith('dm-bong-') && !k.endsWith(today) && !k.endsWith(today + '-sig')) localStorage.removeItem(k)
 }
 
 async function generate(page: PageKey): Promise<string> {
@@ -27,8 +27,10 @@ Chỉ viết đúng lời Bông nói (không tiêu đề, không gạch đầu d
 
 # Dữ liệu
 ${await def.data(s)}`
+  const sig = await todaySig()
   const out = await ask(sys, [{ role: 'user', text: 'Bông nói gì với mình nè?' }], { temperature: 0.9 })
   localStorage.setItem(cacheKey(page), out)
+  localStorage.setItem(cacheKey(page) + '-sig', sig)
   return out
 }
 
@@ -65,8 +67,15 @@ export default function BongLive({ page, pose, size, children }: { page: PageKey
     if (!on) return
     sweep()
     const cached = localStorage.getItem(cacheKey(page))
-    if (cached) setText(cached)
-    else if (navigator.onLine && !inCooldown()) run(false)
+    if (cached) {
+      setText(cached)
+      // chị ghi thêm gì mới (vd vừa ngủ dậy) → Bông đọc lại rồi nói lại cho hợp
+      if (page === 'today')
+        todaySig().then((sig) => {
+          const old = localStorage.getItem(cacheKey(page) + '-sig')
+          if (old !== null && old !== sig && navigator.onLine && !inCooldown()) run(false)
+        })
+    } else if (navigator.onLine && !inCooldown()) run(false)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [on, page])
 

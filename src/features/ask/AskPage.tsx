@@ -5,7 +5,7 @@ import Bong from '../../components/Bong'
 import { setSetting, useSettings } from '../../db/settings'
 import { AiError, useHasKey } from '../../lib/ai'
 import { useVoice } from '../../lib/useVoice'
-import { cachedQuestions, fileAnswers, makeQuestions, undoFile, type Question, type Undo } from './ask'
+import { cachedQuestions, fileAnswers, makeQuestions, questionsStale, undoFile, type Question, type Undo } from './ask'
 
 const oops = (e: unknown) => toast(e instanceof AiError || e instanceof Error ? e.message : 'Em bị lỗi xíu, thử lại nha 🥺')
 
@@ -34,7 +34,9 @@ export default function AskPage() {
   }
 
   useEffect(() => {
-    if (ready && !qs && navigator.onLine) loadQs()
+    if (!ready || !navigator.onLine) return
+    if (!qs) loadQs()
+    else questionsStale().then((st) => st && loadQs())
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready])
 

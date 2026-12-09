@@ -26,7 +26,13 @@ Giới hạn:
 - Nếu ${v.p} nhắc tới chuyện muốn làm hại bản thân hoặc thấy không muốn sống nữa: thật dịu dàng, nói em lo cho ${v.p}, khuyên ${v.p} nói ngay với người thân hoặc bạn tin cậy, và gọi 115 nếu đang nguy hiểm. Đừng chuyển chủ đề.
 - Về tiền: chỉ góp ý chi tiêu hằng ngày, ngân sách, tiết kiệm. Không tư vấn đầu tư, chứng khoán, crypto.
 - Chỉ dựa vào số liệu được đưa bên dưới. Không bịa số. Thiếu dữ liệu thì nói thật và gợi ý ghi thêm.
-Hôm nay là ${prettyDate(todayKey())}, ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}.`
+Cách em suy nghĩ TRƯỚC khi nói hay hỏi (em là người nắm toàn bộ app):
+1. Đọc hết: giờ hiện tại, mọi thứ hôm nay (kể cả giờ ngủ/dậy, nhật ký, ghi chú, tin nhắn chat, câu trả lời gần đây), 14 ngày qua, điều em biết về ${v.p}.
+2. Hiểu theo nhịp sống THẬT của ${v.p}, không theo khuôn sáng–trưa–tối: ${v.p} có thể thức khuya, ngủ ngày. Ví dụ ${v.p} vừa dậy lúc 18h thì với ${v.p} đó là "đầu ngày": chào kiểu vừa thức dậy, không hỏi "tối qua ngủ ngon không / sáng dậy mấy giờ", không chúc ngủ ngon.
+3. Không bao giờ hỏi lại điều đã có trong dữ liệu (dù nằm trong ghi chú, nhật ký hay tin nhắn). Biết một phần thì chỉ hỏi phần còn thiếu.
+4. Nối các mảnh lại (ngủ + mood + năng lượng + lịch học/việc + chi tiêu + chu kỳ…) để hiểu vì sao, rồi mới nhận xét hay gợi ý cho đúng lúc.
+5. Dữ liệu mâu thuẫn hoặc chưa chắc thì hỏi nhẹ hoặc nói thật, không đoán bừa.
+Bây giờ là ${prettyDate(todayKey())}, ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}.`
 }
 
 export const MODES: Record<ChatMode, { icon: string; label: string; hint: string; prompt: string }> = {
@@ -81,7 +87,9 @@ export async function chatContext(s: Settings): Promise<string> {
       if (sh.mood && l.energy) p.push(`năng lượng ${ENERGY_LABELS[l.energy]}`)
       if (sh.health) {
         const sl = sleepMinutes(l.sleepStart, l.sleepEnd)
-        if (sl) p.push(`ngủ ${fmtDuration(sl)}`)
+        if (sl) p.push(`ngủ ${l.sleepStart}→${l.sleepEnd} (${fmtDuration(sl)})`)
+        else if (l.sleepEnd) p.push(`dậy lúc ${l.sleepEnd}`)
+        else if (l.sleepStart) p.push(`đi ngủ lúc ${l.sleepStart}`)
         if (l.water) p.push(`${l.water} ly nước`)
         if (l.steps) p.push(`${l.steps} bước`)
         if (l.screenTimeMin) p.push(`screen ${fmtDuration(l.screenTimeMin)}`)
@@ -167,7 +175,7 @@ export async function chatContext(s: Settings): Promise<string> {
 
 export async function systemFor(mode: ChatMode): Promise<string> {
   const s = await loadSettings()
-  return `${persona(s)}\n\n${MODES[mode].prompt}\n\n# Dữ liệu của ${voiceOf(s).you}\n${await chatContext(s)}`
+  return `${persona(s)}\n\n${MODES[mode].prompt}\n\n# Dữ liệu của ${voiceOf(s).you}\n${await brain(s)}`
 }
 
 /** Prompt cho phần tổng kết tuần/tháng/năm. */
@@ -190,4 +198,118 @@ Bố cục (tổng cộng dưới 180 chữ):
 ${reportText(r, s.aiShare)}`,
     report: r,
   }
+}
+
+/* ---------- Bộ não chung: "bây giờ" + hôm nay chi tiết + ghi chú + chat gần đây ---------- */
+
+const MEMO = 'dm-ai-memo'
+/** Ghi lại lời mình vừa kể cho Bông (câu trả lời Bông hỏi…) để các lần hỏi AI sau đều biết. Giữ 3 ngày. */
+export function remember(text: string) {
+  const t = text.trim()
+  if (!t) return
+  let list: { at: number; text: string }[] = []
+  try {
+    list = JSON.parse(localStorage.getItem(MEMO) ?? '[]')
+  } catch {
+    list = []
+  }
+  const cut = Date.now() - 3 * 86_400_000
+  list = [...list.filter((x) => x.at > cut), { at: Date.now(), text: t.slice(0, 1500) }].slice(-30)
+  localStorage.setItem(MEMO, JSON.stringify(list))
+}
+function memos(): { at: number; text: string }[] {
+  try {
+    return JSON.parse(localStorage.getItem(MEMO) ?? '[]')
+  } catch {
+    return []
+  }
+}
+const hm = (ms: number) => new Date(ms).toTimeString().slice(0, 5)
+const dayOf = (ms: number) => new Date(ms).toLocaleDateString('sv-SE')
+
+/** Mọi thứ của HÔM NAY (và đêm qua) thật chi tiết, kèm giờ giấc. */
+export async function nowContext(s: Settings): Promise<string> {
+  const sh = s.aiShare
+  const v = voiceOf(s)
+  const today = todayKey()
+  const yday = shiftKey(today, -1)
+  const now = new Date()
+  const L: string[] = [`## Bây giờ
+${prettyDate(today)}, ${hm(now.getTime())}.`]
+  const [log, ylog] = await Promise.all([db.dayLogs.get(today), db.dayLogs.get(yday)])
+
+  const p: string[] = []
+  if (sh.health || sh.mood) {
+    if (log?.sleepStart || log?.sleepEnd)
+      p.push(`Giấc ngủ gần nhất: ${log.sleepStart ? `ngủ lúc ${log.sleepStart}` : 'chưa ghi giờ ngủ'}, ${log.sleepEnd ? `dậy lúc ${log.sleepEnd}` : 'chưa ghi giờ dậy'}${sleepMinutes(log.sleepStart, log.sleepEnd) ? ` (${fmtDuration(sleepMinutes(log.sleepStart, log.sleepEnd)!)})` : ''}.`)
+    else p.push('Chưa ghi giấc ngủ hôm nay.')
+  }
+  if (sh.mood) {
+    p.push(log?.mood ? `Mood: ${moodInfo(log.mood)!.label}${log.moodTags?.length ? ` [${log.moodTags.join(', ')}]` : ''}.` : 'Chưa check-in mood.')
+    p.push(log?.energy ? `Năng lượng: ${ENERGY_LABELS[log.energy]}.` : 'Chưa ghi năng lượng.')
+  }
+  if (sh.health) {
+    p.push(`Nước: ${log?.water ?? 0}/8 ly.${log?.steps ? ` Bước chân: ${log.steps}.` : ''}${log?.screenTimeMin ? ` Screen time: ${fmtDuration(log.screenTimeMin)}.` : ''}${log?.mealsOk ? ' Đã ăn uống đàng hoàng.' : ''}`)
+  }
+  if (log?.isRestDay) p.push('Hôm nay là ngày nghỉ.')
+  if (log?.isSoftMode) p.push('Đang bật chế độ nhẹ nhàng (mệt/buồn).')
+  if (sh.journal && log?.journal?.trim()) p.push(`Nhật ký hôm nay: "${log.journal.trim().slice(0, 1200)}"`)
+  if (sh.mood && log?.happyThings?.some((h) => h.trim())) p.push(`Điều vui hôm nay: ${log.happyThings.filter((h) => h.trim()).join('; ')}`)
+  L.push(`## Hôm nay của ${v.you}
+${p.map((x) => `- ${x}`).join('\n')}`)
+
+  if ((sh.journal || sh.health) && ylog) {
+    const y: string[] = []
+    if (sh.health && (ylog.sleepStart || ylog.sleepEnd)) y.push(`ngủ ${ylog.sleepStart ?? '?'}→${ylog.sleepEnd ?? '?'}`)
+    if (sh.mood && ylog.mood) y.push(`mood ${moodInfo(ylog.mood)!.label}`)
+    if (sh.journal && ylog.journal?.trim()) y.push(`nhật ký: "${ylog.journal.trim().slice(0, 400)}"`)
+    if (y.length) L.push(`## Hôm qua\n${y.join(', ')}`)
+  }
+
+  if (sh.tasks) {
+    const tasks = (await db.tasks.where('date').equals(today).toArray()).filter((t) => t.source !== 'softmode')
+    if (tasks.length)
+      L.push(
+        `## Việc hôm nay\n${tasks
+          .sort((a, b) => (a.time ?? '99').localeCompare(b.time ?? '99'))
+          .map((t) => `- [${t.done ? 'x' : ' '}] ${t.time ? t.time + ' ' : ''}${t.title}${t.notes ? ` (ghi chú: ${t.notes.slice(0, 120)})` : ''}${t.done && t.doneAt ? ` — xong lúc ${hm(t.doneAt)}` : ''}`)
+          .join('\n')}`,
+      )
+    const habits = (await db.habits.filter((h) => !h.archived).toArray()).filter((h) => isScheduled(h, today))
+    if (habits.length) {
+      const done = new Set((await db.habitChecks.where('date').equals(today).toArray()).filter((c) => c.done).map((c) => c.habitId))
+      L.push(`Thói quen hôm nay: ${habits.map((h) => `${h.name} ${done.has(h.id!) ? '✓' : '·'}`).join(', ')}`)
+    }
+    const inbox = (await db.inboxItems.orderBy('createdAt').reverse().limit(12).toArray()).filter((i) => Date.now() - i.createdAt < 3 * 86_400_000)
+    if (inbox.length) L.push(`## Ghi chú nhanh gần đây\n${inbox.map((i) => `- ${dayOf(i.createdAt) === today ? 'hôm nay' : dayOf(i.createdAt)} ${hm(i.createdAt)}: ${i.text.slice(0, 200)}`).join('\n')}`)
+  }
+  if (sh.money) {
+    const tx = await db.transactions.where('date').equals(today).toArray()
+    if (tx.length) L.push(`Chi tiêu hôm nay: ${tx.map((t) => `${t.type === 'out' ? '-' : '+'}${fmtMoney(t.amount)} ${t.category}${t.note ? ` (${t.note})` : ''}`).join('; ')}`)
+  }
+  if (sh.health) {
+    const w = await db.workouts.where('date').equals(today).toArray()
+    if (w.length) L.push(`Đã tập gym hôm nay${w[0].note ? `: ${w[0].note}` : ''}.`)
+  }
+
+  // lời mình kể cho Bông gần đây (câu trả lời Bông hỏi…) + tin nhắn chat 24 giờ qua
+  const ms = memos().filter((m) => Date.now() - m.at < 2 * 86_400_000)
+  if (ms.length) L.push(`## ${v.P} kể cho Bông gần đây\n${ms.map((m) => `- ${dayOf(m.at) === today ? 'hôm nay' : dayOf(m.at)} ${hm(m.at)}: ${m.text.slice(0, 600)}`).join('\n')}`)
+  const chats = (await db.aiChats.orderBy('createdAt').reverse().limit(16).toArray()).filter((c) => Date.now() - c.createdAt < 86_400_000).reverse()
+  if (chats.length) L.push(`## Tin nhắn chat với Bông (24 giờ qua)\n${chats.map((c) => `- ${hm(c.createdAt)} ${c.role === 'user' ? v.P : 'Bông'}: ${c.text.slice(0, 300)}`).join('\n')}`)
+  return L.join('\n\n')
+}
+
+/** Toàn bộ những gì Bông biết: bây giờ + hôm nay chi tiết + 14 ngày + quy luật. Dùng cho mọi lần Bông nói/hỏi/gợi ý. */
+export async function brain(s: Settings): Promise<string> {
+  const [a, b] = await Promise.all([nowContext(s), chatContext(s)])
+  return `${a}\n\n${b}`
+}
+
+/** "Dấu vân tay" của tình hình hôm nay: đổi khi mình ghi giờ ngủ/dậy, mood, ghi chú, kể chuyện… → lời Bông cũ hết hợp, soạn lại. */
+export async function todaySig(): Promise<string> {
+  const log = await db.dayLogs.get(todayKey())
+  const inbox = await db.inboxItems.where('createdAt').above(Date.now() - 86_400_000).count()
+  const chats = await db.aiChats.where('createdAt').above(Date.now() - 86_400_000).count()
+  return [log?.sleepStart, log?.sleepEnd, log?.mood, log?.energy, log?.isSoftMode ? 1 : 0, log?.isRestDay ? 1 : 0, (log?.journal ?? '').length > 0 ? 1 : 0, inbox, Math.floor(chats / 4), memos().length].join('|')
 }

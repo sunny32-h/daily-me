@@ -11,7 +11,7 @@ import { ask, parseJson } from '../../lib/ai'
 import { voiceOf } from '../../lib/bong'
 import { prettyDate, shiftKey, todayKey } from '../../lib/date'
 import { fmtMoney } from '../../lib/money'
-import { persona } from '../bong/context'
+import { brain, persona, remember, todaySig } from '../bong/context'
 
 export interface Question {
   q: string
@@ -28,7 +28,9 @@ export async function findGaps(s?: Settings): Promise<string[]> {
   const g: string[] = []
   if (sh.mood && !log?.mood) g.push('mood hôm nay')
   if (sh.mood && !log?.energy) g.push('mức năng lượng hôm nay')
-  if (sh.health && !log?.sleepStart) g.push('tối qua ngủ lúc mấy giờ, sáng dậy lúc mấy giờ')
+  if (sh.health && !log?.sleepStart && !log?.sleepEnd) g.push('giấc ngủ gần nhất: ngủ lúc mấy giờ, dậy lúc mấy giờ')
+  else if (sh.health && !log?.sleepStart) g.push(`giấc ngủ gần nhất ngủ lúc mấy giờ (đã biết dậy lúc ${log!.sleepEnd})`)
+  else if (sh.health && !log?.sleepEnd) g.push(`giấc ngủ gần nhất dậy lúc mấy giờ (đã biết ngủ lúc ${log!.sleepStart})`)
   if (sh.health && !log?.water && hour >= 10) g.push('hôm nay uống mấy ly nước')
   if (sh.health && !log?.steps && hour >= 17) g.push('hôm nay đi bộ bao nhiêu bước')
   if (sh.health && !log?.screenTimeMin && hour >= 19) g.push('screen time hôm nay')
@@ -60,15 +62,20 @@ export async function makeQuestions(): Promise<Question[]> {
   const s = await loadSettings()
   const v = voiceOf(s)
   const gaps = await findGaps(s)
+  const sig = await todaySig()
   const known = s.aboutMe ?? []
   const sys = `${persona(s)}
 
 Nhiệm vụ: soạn tối đa 5 câu hỏi ngắn, dễ thương để hỏi ${v.you}.
-- Ưu tiên hỏi những thông tin HÔM NAY còn thiếu: ${gaps.length ? gaps.join('; ') : '(đủ rồi)'}. Có thể gộp 2 ý gần nhau vào 1 câu.
+- Các ô HÔM NAY app thấy còn trống: ${gaps.length ? gaps.join('; ') : '(đủ rồi)'}. TRƯỚC KHI hỏi, đọc kỹ dữ liệu bên dưới (ghi chú nhanh, nhật ký, tin nhắn chat, lời kể gần đây): ý nào đã có câu trả lời ở đó thì KHÔNG hỏi nữa. Chỉ hỏi phần thật sự chưa biết. Có thể gộp 2 ý gần nhau vào 1 câu.
+- Câu hỏi phải hợp với lúc này theo nhịp sống thật (vừa ngủ dậy lúc chiều thì đừng hỏi "tối qua ngủ ngon không", nói "giấc ngủ vừa rồi"; buổi sáng chưa nên hỏi tổng kết cả ngày).
 - Thêm 1–2 câu để hiểu ${v.p} hơn (sở thích, món ăn, phim/sách, ước mơ, người thân quan trọng, sinh nhật bạn bè, điều làm ${v.p} vui/stress…), KHÔNG hỏi lại điều đã biết.
 - Không hỏi cân nặng, ăn kiêng, chuyện quá riêng tư.
 Điều Bông đã biết: ${known.length ? known.slice(-40).join('; ') : '(chưa có)'}
-Chỉ trả về JSON: {"questions":[{"q":"câu hỏi","hint":"gợi ý cách trả lời ngắn, vd: 23h30 – 7h"}]}`
+Chỉ trả về JSON: {"questions":[{"q":"câu hỏi","hint":"gợi ý cách trả lời ngắn, vd: 23h30 – 7h"}]}
+
+# Mọi thứ Bông đang biết
+${await brain(s)}`
   let qs: Question[] = []
   try {
     qs = parseJson<{ questions: Question[] }>(await ask(sys, [{ role: 'user', text: 'Bông hỏi mình đi' }], { json: true, temperature: 0.9 }))?.questions ?? []
@@ -79,8 +86,15 @@ Chỉ trả về JSON: {"questions":[{"q":"câu hỏi","hint":"gợi ý cách tr
   if (!qs.length) qs = [{ q: `Hôm nay ${v.p} có gì muốn kể em nghe không?` }]
   qs = qs.slice(0, 6)
   localStorage.setItem(QKEY(), JSON.stringify(qs))
+  localStorage.setItem('dm-ask-sig', sig)
   for (const k of Object.keys(localStorage)) if (k.startsWith('dm-ask-q-') && k !== QKEY()) localStorage.removeItem(k)
   return qs
+}
+
+/** Câu hỏi đã soạn có còn hợp không (chị vừa ghi thêm gì thì soạn lại). */
+export async function questionsStale(): Promise<boolean> {
+  const old = localStorage.getItem('dm-ask-sig')
+  return old === null || old !== (await todaySig())
 }
 
 /* ---------- 3. Hiểu câu trả lời → danh sách việc cần ghi ---------- */
@@ -117,8 +131,9 @@ export async function fileAnswers(qa: { q: string; a: string }[]): Promise<{ rep
     .join('\n\n')
   const sys = `Em là bộ phận sắp xếp dữ liệu của app Daily Me. Đọc câu trả lời của người dùng rồi chuyển thành danh sách thao tác ghi dữ liệu.
 Hôm nay là ${today} (${prettyDate(today)}), bây giờ ${new Date().toTimeString().slice(0, 5)}. "Hôm qua" = ${shiftKey(today, -1)}, "mai" = ${shiftKey(today, 1)}.
+Giấc ngủ: giấc ngủ GẦN NHẤT kết thúc hôm nay (kể cả ngủ ngày, vd ngủ 9h sáng dậy 18h) ghi vào ngày hôm nay với sleepStart/sleepEnd đúng giờ người dùng nói.
 Các loại thao tác (chỉ dùng khi người dùng THỰC SỰ nói tới, không đoán bừa):
-- {"t":"day","date":"YYYY-MM-DD","mood":1-5 (1 tệ, 2 buồn, 3 bình thường, 4 vui, 5 rất vui),"energy":1-5,"sleepStart":"HH:MM","sleepEnd":"HH:MM","water":số ly,"steps":số bước,"screenTimeMin":phút,"journal":"đoạn nhật ký ngắn viết lại từ lời kể, ngôi thứ nhất","happy":["điều vui"]} — chỉ ghi trường có thông tin. Giấc ngủ đêm qua ghi vào ngày hôm nay.
+- {"t":"day","date":"YYYY-MM-DD","mood":1-5 (1 tệ, 2 buồn, 3 bình thường, 4 vui, 5 rất vui),"energy":1-5,"sleepStart":"HH:MM","sleepEnd":"HH:MM","water":số ly,"steps":số bước,"screenTimeMin":phút,"journal":"đoạn nhật ký ngắn viết lại từ lời kể, ngôi thứ nhất","happy":["điều vui"]} — chỉ ghi trường có thông tin. 
 - {"t":"money","date":"YYYY-MM-DD","type":"out|in","amount":số tiền VND (50k = 50000, 1tr = 1000000),"category":một trong [${s.moneyCategories.join(', ')}, Lương],"note":"..."}
 - {"t":"task","title":"...","date":"YYYY-MM-DD","time":"HH:MM"} — việc cần làm sắp tới
 - {"t":"habit","name":"tên đúng một trong [${habits.map((h) => h.name).join(', ')}]","date":"YYYY-MM-DD"} — thói quen ĐÃ làm
@@ -129,6 +144,7 @@ Các loại thao tác (chỉ dùng khi người dùng THỰC SỰ nói tới, kh
 - {"t":"fact","text":"điều về người dùng đáng nhớ lâu dài (sở thích, món ăn, tính cách, người quan trọng…), viết ngắn ở ngôi thứ ba: 'Thích ăn phở'"}
 Không ghi cân nặng. Không ghi gì về kinh nguyệt.
 Chỉ trả về JSON: {"actions":[...],"reply":"1–2 câu Bông (xưng em, gọi ${v.you}) cảm ơn và nhắc ngắn đã ghi những gì, dễ thương, không phán xét"}`
+  remember(text)
   const j = parseJson<{ actions?: Act[]; reply?: string }>(await ask(sys, [{ role: 'user', text }], { json: true, temperature: 0.2 }))
   if (!j) throw new Error('Em đọc chưa hiểu, mình viết lại giúp em nha 🥺')
 

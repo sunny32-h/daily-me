@@ -8,7 +8,7 @@ import type { DayLog } from '../../db/db'
 import { loadSettings, type Settings } from '../../db/settings'
 import { ask, inCooldown, parseJson } from '../../lib/ai'
 import { todayKey } from '../../lib/date'
-import { chatContext, persona } from '../bong/context'
+import { brain, persona } from '../bong/context'
 import { GAMES } from '../games/catalog'
 
 /** Những chỗ trong app Bông có thể gợi ý */
@@ -128,7 +128,7 @@ async function aiPlan(s: Settings, log: DayLog | undefined): Promise<HomePlan> {
   const now = new Date()
   const sys = `${persona(s)}
 
-Nhiệm vụ: sắp xếp TRANG CHỦ hôm nay cho người dùng. Dựa vào tâm trạng, năng lượng, giấc ngủ, nhật ký của hôm nay và mấy ngày trước, lịch học/việc, ngày nghỉ hay không, và giờ hiện tại (${now.getHours()}h, buổi ${part()}, ${['Chủ nhật', 'Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 6', 'Thứ 7'][now.getDay()]}).
+Nhiệm vụ: sắp xếp TRANG CHỦ hôm nay cho người dùng. Dựa vào tâm trạng, năng lượng, giấc ngủ, nhật ký của hôm nay và mấy ngày trước, lịch học/việc, ngày nghỉ hay không, và giờ hiện tại (${now.getHours()}h, buổi ${part()} theo đồng hồ — nhưng hãy tính theo giờ thức dậy thật của người dùng: vừa dậy thì là đầu ngày của họ, ${['Chủ nhật', 'Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 6', 'Thứ 7'][now.getDay()]}).
 Chọn 3–4 việc HỢP NHẤT lúc này từ danh sách id bên dưới, mỗi việc 1 lý do ngắn (dưới 14 chữ, giọng Bông, dịu dàng, cụ thể theo dữ liệu, không phán xét).
 Gợi ý cân bằng: mệt/buồn → chăm mình, game nhẹ (candy, berry, pairs), tâm sự; năng lượng cao → gym, game phản xạ/rèn não; rảnh/ngày nghỉ → tin tức, phim sách; tối → nhật ký; có lịch học/deadline → học bài. Không gợi ý gym khi đang ốm, mệt hay ngủ ít. Không gợi ý ăn kiêng/giảm cân.
 Viết thêm "note": 1 câu Bông nhận xét ngắn về hôm nay có nhắc tới xu hướng mấy ngày qua (dưới 25 chữ).
@@ -139,8 +139,8 @@ Danh sách id: ${list.map((t) => `${t.id} = ${t.label}`).join('; ')}
 
 Hôm nay: ${log ? JSON.stringify({ mood: log.mood, energy: log.energy, ngủ: log.sleepStart && log.sleepEnd ? `${log.sleepStart}-${log.sleepEnd}` : undefined, nghỉ: log.isRestDay, nhẹNhàng: log.isSoftMode }) : 'chưa check-in'}
 
-Dữ liệu người dùng:
-${await chatContext(s)}`
+Dữ liệu người dùng (đọc hết, kể cả ghi chú nhanh và tin nhắn chat):
+${await brain(s)}`
   const j = parseJson<HomePlan>(await ask(sys, [{ role: 'user', text: 'Sắp xếp trang chủ hôm nay giúp mình nha' }], { json: true, temperature: 0.7 }))
   const ids = new Set(list.map((t) => t.id))
   const picks = (j?.picks ?? []).filter((p) => p && ids.has(p.id) && typeof p.why === 'string').slice(0, 4)
