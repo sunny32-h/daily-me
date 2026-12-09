@@ -5,15 +5,17 @@
  */
 import { useSyncExternalStore } from 'react'
 
-export type TrackId = 'auto' | 'dream' | 'lofi' | 'garden' | 'noel' | 'game' | 'rain'
+export type TrackId = 'auto' | 'dream' | 'lofi' | 'garden' | 'noel' | 'game' | 'rain' | 'grumpy' | 'tense'
 export const TRACKS: { id: TrackId; name: string; emoji: string; desc: string }[] = [
-  { id: 'auto', name: 'Tự chọn', emoji: '✨', desc: 'Bông chọn theo dịp lễ, vào game thì nhạc vui' },
+  { id: 'auto', name: 'Tự chọn', emoji: '✨', desc: 'Bông chọn theo dịp lễ, theo tính khí của Bông; vào game thì nhạc vui' },
   { id: 'dream', name: 'Hộp nhạc mơ màng', emoji: '🎠', desc: 'Leng keng dịu dàng' },
   { id: 'lofi', name: 'Cà phê lofi', emoji: '☕', desc: 'Chill chill để học, làm việc' },
   { id: 'garden', name: 'Vườn sáng sớm', emoji: '🌼', desc: 'Tươi tắn, nhún nhảy' },
   { id: 'rain', name: 'Mưa đêm', emoji: '🌧️', desc: 'Tiếng mưa + piano nhẹ, dễ ngủ' },
   { id: 'noel', name: 'Giáng sinh', emoji: '🎄', desc: 'Leng keng chuông tuyết' },
   { id: 'game', name: 'Vui nhộn', emoji: '🎮', desc: 'Nhanh, rộn ràng' },
+  { id: 'grumpy', name: 'Bông khó chịu', emoji: '😤', desc: 'Giọng thứ, nhấp nhổm bực bội' },
+  { id: 'tense', name: 'Bông nổi giận', emoji: '💢', desc: 'Dồn dập, căng như dây đàn' },
 ]
 
 /* ---------- trạng thái (lưu trên máy) ---------- */
@@ -34,6 +36,7 @@ let state = loadState()
 /** bối cảnh hiện tại: trong game hay ngoài app; lễ hiện tại (để "Tự chọn") */
 let scene: 'app' | 'game' = 'app'
 let holiday: string | null = null
+let mood: 'hien' | 'kho-chiu' | 'gian' = 'hien'
 const subs = new Set<() => void>()
 const emit = () => subs.forEach((f) => f())
 function save(p: Partial<State>) {
@@ -53,6 +56,8 @@ export const useMusic = () =>
 export function resolvedTrack(): Exclude<TrackId, 'auto'> {
   if (state.track !== 'auto') return state.track
   if (scene === 'game') return 'game'
+  if (mood === 'gian') return 'tense'
+  if (mood === 'kho-chiu') return 'grumpy'
   if (holiday === 'noel') return 'noel'
   const h = new Date().getHours()
   return h >= 21 || h < 6 ? 'rain' : h < 11 ? 'garden' : h >= 13 && h < 18 ? 'lofi' : 'dream'
@@ -371,6 +376,54 @@ const TRACK_DEFS: Record<Exclude<TrackId, 'auto'>, Track> = {
       },
     }
   })(),
+  // Khó chịu: giọng thứ, pluck nảy cụt, bass nhấp nhổm
+  grumpy: {
+    bpm: 96,
+    bar(i, t, b) {
+      const prog = [
+        [50, 53, 57],
+        [45, 48, 52],
+        [46, 50, 53],
+        [45, 49, 52],
+      ] // Dm Am Bb A
+      const ch = prog[i % 4]
+      note('pad', ch[0], t, b * 4, 0.5)
+      for (let k = 0; k < 8; k++) if (k % 3 !== 2) note('bass', ch[0] - 12 + (k === 4 ? 7 : 0), t + k * b * 0.5, b * 0.3, 0.8)
+      for (let k = 0; k < 4; k++) note('pluck', ch[k % 3] + 12, t + k * b + b * 0.5, b * 0.25, 0.65)
+      drum('kick', t)
+      drum('kick', t + b * 1.5, 0.6)
+      drum('snap', t + b, 0.7)
+      drum('snap', t + b * 3, 0.7)
+      for (let k = 0; k < 8; k++) drum('hat', t + k * b * 0.5, k % 2 ? 0.35 : 0.6)
+      // "hừ" — 2 nốt chạm nhau nửa cung
+      if (i % 2 === 1) {
+        note('keys', ch[2] + 12, t + b * 3, b * 0.4, 0.6)
+        note('keys', ch[2] + 13, t + b * 3.5, b * 0.4, 0.6)
+      }
+    },
+  },
+  // Giận: dồn dập, ostinato trầm liên tục, hợp âm thứ, nốt chói tritone
+  tense: {
+    bpm: 138,
+    bar(i, t, b) {
+      const prog = [
+        [45, 48, 52],
+        [45, 48, 52],
+        [41, 45, 48],
+        [40, 44, 47],
+      ] // Am Am F E
+      const ch = prog[i % 4]
+      for (let k = 0; k < 16; k++) note('bass', ch[0] - 12 + (k % 4 === 3 ? 1 : 0), t + k * b * 0.25, b * 0.2, k % 4 === 0 ? 1 : 0.7)
+      note('pad', ch[0], t, b * 4, 0.6)
+      note('pad', ch[2], t, b * 4, 0.5)
+      note('pad', ch[0] + 6, t + b * 2, b * 2, 0.25) // tritone chói
+      for (let k = 0; k < 4; k++) drum('kick', t + k * b, 1)
+      drum('snap', t + b, 0.9)
+      drum('snap', t + b * 3, 0.9)
+      for (let k = 0; k < 16; k++) drum('hat', t + k * b * 0.25, k % 2 ? 0.35 : 0.65)
+      if (i % 2 === 1) for (let k = 0; k < 4; k++) note('chip', ch[(k * 2) % 3] + 24, t + b * 2 + k * b * 0.25, b * 0.2, 0.45)
+    },
+  },
   game: {
     bpm: 128,
     bar(i, t, b) {
@@ -498,6 +551,14 @@ export const music = {
     if (scene === s) return
     scene = s
     emit()
+    if (state.track === 'auto' && playing && playing !== resolvedTrack()) {
+      stopNow(0.6)
+      sync()
+    }
+  },
+  setMood(m: 'hien' | 'kho-chiu' | 'gian') {
+    if (mood === m) return
+    mood = m
     if (state.track === 'auto' && playing && playing !== resolvedTrack()) {
       stopNow(0.6)
       sync()

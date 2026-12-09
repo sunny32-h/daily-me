@@ -454,3 +454,74 @@ select {
   to { transform: translateY(-34px); opacity: 0; }
 }
 .float-up { animation: float-up 0.7s ease-out forwards; }
+
+/* ---------- Tính khí của Bông ---------- */
+html[data-bong-mood='kho-chiu'] {
+  --pink: #f0a06f;
+  --pink-soft: #ffe9da;
+  --on-pink: #4a2a14;
+}
+html[data-bong-mood='gian'] {
+  --pink: #ea5866;
+  --pink-soft: #ffe1e3;
+  --bg-from: #fff3f2;
+  --bg-to: #ffe4e4;
+  --on-pink: #fff;
+}
+html.dark[data-bong-mood='kho-chiu'] {
+  --pink: #f5b085;
+  --pink-soft: #4d3626;
+  --on-pink: #3a2212;
+}
+html.dark[data-bong-mood='gian'] {
+  --pink: #ff7682;
+  --pink-soft: #5a2830;
+  --bg-from: #2c1a20;
+  --bg-to: #3a1c24;
+  --on-pink: #2a0c12;
+}
+.mood-vignette {
+  pointer-events: none;
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+}
+.mood-vignette-kho-chiu {
+  box-shadow: inset 0 0 70px rgba(240, 150, 90, 0.22);
+}
+.mood-vignette-gian {
+  box-shadow: inset 0 0 110px rgba(230, 50, 70, 0.38);
+  animation: rage-pulse 1.6s ease-in-out infinite;
+}
+@keyframes rage-pulse {
+  0%, 100% { opacity: 0.65; }
+  50% { opacity: 1; }
+}
+.rage-shake {
+  animation: rage-shake 0.5s ease-in-out;
+}
+@keyframes rage-shake {
+  0%, 100% { transform: none; }
+  20% { transform: translateX(-6px); }
+  40% { transform: translateX(6px); }
+  60% { transform: translateX(-4px); }
+  80% { transform: translateX(3px); }
+}
+.bong-fume {
+  animation: bong-fume 0.9s ease-in-out infinite;
+}
+@keyframes bong-fume {
+  0%, 100% { transform: translateX(0) rotate(0); }
+  25% { transform: translateX(-1.5px) rotate(-2deg); }
+  75% { transform: translateX(1.5px) rotate(2deg); }
+}
+.steam {
+  animation: steam-up 1.4s ease-out infinite;
+}
+@keyframes steam-up {
+  0% { opacity: 0.9; transform: translateY(0); }
+  100% { opacity: 0; transform: translateY(-10px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mood-vignette-gian, .rage-shake, .bong-fume, .steam { animation: none; }
+}

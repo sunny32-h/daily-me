@@ -2,10 +2,12 @@ import HolidaySettings from '../holiday/HolidaySettings'
 import { MusicPanel } from '../../components/MusicButton'
 import { useEffect, useState, type ReactNode } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import { setSetting, type NagLevel, type Pronoun, type Settings, type ThemeMode } from '../../db/settings'
+import { setSetting, type Pronoun, type Settings, type ThemeMode } from '../../db/settings'
+import { MOOD_INFO, setMoodMode, useBongMood, type MoodMode } from '../../lib/bongMood'
 import { Confirm, PageTitle } from '../../components/ui'
 import { IconBack } from '../../components/icons'
 import { nagLine, voiceOf } from '../../lib/bong'
+import Bong from '../../components/Bong'
 import AiSettings from '../bong/AiSettings'
 import AccountSection from '../../sync/AccountSection'
 import { wipeAll } from '../../lib/backup'
@@ -14,6 +16,7 @@ export default function SettingsPage({ settings }: { settings: Settings }) {
   const nav = useNavigate()
   const [sp] = useSearchParams()
   const v = voiceOf(settings)
+  const moodNow = useBongMood()
 
   useEffect(() => {
   }, [sp])
@@ -57,20 +60,31 @@ export default function SettingsPage({ settings }: { settings: Settings }) {
           />
         </Row>
         <div className="py-3">
-          <div className="flex items-center justify-between">
-            <span className="font-bold">Độ gắt khi nhắc</span>
-            <Choice<NagLevel>
-              value={settings.nagLevel}
-              onChange={(n) => setSetting('nagLevel', n)}
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="font-bold whitespace-nowrap">Tính khí Bông</span>
+            <Choice<MoodMode>
+              value={moodNow.mode}
+              onChange={setMoodMode}
               options={[
-                ['hien', 'Hiền'],
-                ['vua', 'Vừa'],
-                ['lay', 'Lầy'],
+                ['auto', '✨ Tự động'],
+                ['hien', '🐰'],
+                ['kho-chiu', '😤'],
+                ['gian', '💢'],
               ]}
             />
           </div>
-          <p className="mt-2 rounded-2xl bg-lilac-soft px-3 py-2 text-sm">
-            “{nagLine(v, 'đi gym', settings.nagLevel === 'hien' ? 1 : settings.nagLevel === 'vua' ? 2 : 3, settings.nagLevel)}”
+          <div className="mt-2 flex items-center gap-2 rounded-2xl bg-lilac-soft px-3 py-2 text-sm">
+            <Bong pose="hello" size={44} />
+            <p>
+              <b>
+                {MOOD_INFO[moodNow.mood].emoji} {MOOD_INFO[moodNow.mood].chip}
+                {moodNow.why ? `: ${moodNow.why}` : ''}
+              </b>
+              <br />“{nagLine(v, 'đi gym', 2, moodNow.mood)}”
+            </p>
+          </div>
+          <p className="mt-1.5 text-[13px] text-ink-soft">
+            Tự động: Bông tự xem {v.p} sống mấy ngày qua (thức khuya, deadline, việc để dành…) rồi hiền / khó chịu / giận. Khi {v.p} buồn hay đang ở chế độ nhẹ nhàng, Bông luôn hiền lại.
           </p>
         </div>
       </Section>
@@ -180,7 +194,7 @@ function Choice<T extends string>({
           key={k}
           aria-pressed={value === k}
           onClick={() => onChange(k)}
-          className={`bounce rounded-full px-3.5 py-1.5 text-[14px] font-extrabold transition-colors ${
+          className={`bounce rounded-full px-3.5 py-1.5 whitespace-nowrap text-[14px] font-extrabold transition-colors ${
             value === k ? 'bg-pink text-on-pink shadow-soft' : 'text-ink-soft'
           }`}
         >

@@ -1,4 +1,5 @@
-import type { NagLevel, Pronoun, Settings } from '../db/settings'
+import type { Pronoun, Settings } from '../db/settings'
+import type { BongMood } from './bongMood'
 import type { BongPose } from '../components/Bong'
 
 /** Giọng Bông: em gái nhỏ, xưng "em", gọi "chị + tên". */
@@ -120,12 +121,23 @@ export function bongLine(v: Voice, c: TodayContext, seed: number): { text: strin
   }
 }
 
-/** Nhắc nhở tăng dần — mức Hiền dừng ở lần 1, Vừa ở lần 2, Lầy đủ 3 lần. Dùng từ Đợt 2. */
-export function nagLine(v: Voice, what: string, attempt: 1 | 2 | 3, level: NagLevel): string {
-  const max = level === 'hien' ? 1 : level === 'vua' ? 2 : 3
-  const a = Math.min(attempt, max)
-  if (a === 1) return `${v.P} ơi, tới giờ ${what} rồi nè 🐰`
-  if (a === 2) return `${v.You}! Em thấy ${v.p} chưa ${what} đó nha 😤`
+/** Số lần nhắc tối đa theo tính khí: Hiền 2 lần, Khó chịu / Giận 3 lần. */
+export const nagMax = (mood: BongMood): 1 | 2 | 3 => (mood === 'hien' ? 2 : 3)
+
+/** Câu nhắc tăng dần, giọng theo tính khí hiện tại của Bông. */
+export function nagLine(v: Voice, what: string, attempt: 1 | 2 | 3, mood: BongMood): string {
+  if (mood === 'gian') {
+    if (attempt === 1) return `${v.You}!! Tới giờ ${what} rồi đó, đừng có để em nói lần hai 💢`
+    if (attempt === 2) return `Em nói rồi mà! ${v.P} còn chưa ${what} nữa hả?! Đi NGAY cho em 😠`
+    return `Lần thứ BA rồi đó ${v.p}! ${v.P} tính sao đây?! ${what.charAt(0).toUpperCase() + what.slice(1)} liền, không cãi! 💢💢`
+  }
+  if (mood === 'kho-chiu') {
+    if (attempt === 1) return `Ủa ${v.p}, tới giờ ${what} rồi đó. Đừng nói là quên nha 😑`
+    if (attempt === 2) return `Thật à ${v.p}? Vẫn chưa ${what} hả? Em nhắc lần hai rồi đó 😤`
+    return `${v.You}! Lần ba rồi nha. ${v.P} có định ${what} không vậy 🙄`
+  }
+  if (attempt === 1) return `${v.P} ơi, tới giờ ${what} rồi nè 🐰`
+  if (attempt === 2) return `${v.You}! Em thấy ${v.p} chưa ${what} đó nha 🥺`
   return `Em đứng đây chờ ${v.p} ${what} nãy giờ rồi đó, ${v.p} biết hông 🥲`
 }
 

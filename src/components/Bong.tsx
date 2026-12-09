@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { hidesBow, WearMid, WearTop } from './BongWear'
 import { useCurrentHoliday, type Wear } from '../features/holiday/holidays'
+import { useBongMood, type BongMood } from '../lib/bongMood'
 
 /**
  * Bé Bông — thỏ trắng tròn, tai có nơ hồng, má hồng.
@@ -32,7 +33,7 @@ function pngFor(pose: BongPose): string | undefined {
   return pngs[`../assets/bong/${pose}.png`]
 }
 
-type Face = 'smile' | 'joy' | 'sad' | 'sleepy' | 'think' | 'calm'
+type Face = 'smile' | 'joy' | 'sad' | 'sleepy' | 'think' | 'calm' | 'annoyed' | 'angry'
 
 const faceOf: Record<BongPose, Face> = {
   hello: 'smile',
@@ -58,6 +59,32 @@ const BODY_LINE = '#EBD9E8'
 
 function Eyes({ face }: { face: Face }) {
   switch (face) {
+    case 'annoyed':
+      return (
+        <g>
+          <g stroke={INK} strokeWidth={4} strokeLinecap="round" fill="none">
+            <path d="M68 101 l18 5" />
+            <path d="M132 101 l-18 5" />
+            <path d="M70 114 h19" />
+            <path d="M111 114 h19" />
+          </g>
+          <path d="M72 114 a8 7 0 0 0 15 0z" fill={INK} />
+          <path d="M113 114 a8 7 0 0 0 15 0z" fill={INK} />
+        </g>
+      )
+    case 'angry':
+      return (
+        <g>
+          <g stroke={INK} strokeWidth={5.5} strokeLinecap="round" fill="none">
+            <path d="M64 95 l24 12" />
+            <path d="M136 95 l-24 12" />
+          </g>
+          <circle cx={81} cy={118} r={6.5} fill={INK} />
+          <circle cx={119} cy={118} r={6.5} fill={INK} />
+          <circle cx={83} cy={116} r={2} fill="#fff" />
+          <circle cx={121} cy={116} r={2} fill="#fff" />
+        </g>
+      )
     case 'joy':
       return (
         <g stroke={INK} strokeWidth={4.5} strokeLinecap="round" fill="none">
@@ -117,6 +144,9 @@ function Eyes({ face }: { face: Face }) {
 }
 
 function Mouth({ face }: { face: Face }) {
+  if (face === 'annoyed') return <path d="M91 135 q5 -4 9 -1 q5 3 10 -1" stroke={INK} strokeWidth={3.5} strokeLinecap="round" fill="none" />
+  if (face === 'angry')
+    return <path d="M87 140 q13 -15 26 0 z" fill="#C9485E" stroke={INK} strokeWidth={3} strokeLinejoin="round" />
   if (face === 'joy')
     return <path d="M92 130 q8 12 16 0 z" fill="#F27C9E" stroke={INK} strokeWidth={3} strokeLinejoin="round" />
   if (face === 'sad')
@@ -256,8 +286,40 @@ function sparkles(pose: BongPose) {
   return null
 }
 
-export function BongSvg({ pose, wear }: { pose: BongPose; wear?: Wear | null }) {
-  const face = faceOf[pose]
+/** Dấu hiệu tính khí: giọt mồ hôi + hơi "hừ" (khó chịu), dấu 💢 + khói trên đầu (giận). */
+function MoodMarks({ mood }: { mood: BongMood }) {
+  if (mood === 'kho-chiu')
+    return (
+      <g>
+        <path d="M156 92 q-7 10 0 13 q7 -3 0 -13z" fill="#9FC5F0" stroke="#7FAEE0" strokeWidth={1.5} />
+        <g fill="#E5DDEA">
+          <circle cx={44} cy={148} r={5} />
+          <circle cx={34} cy={142} r={3.5} />
+        </g>
+      </g>
+    )
+  if (mood === 'gian')
+    return (
+      <g>
+        <g transform="translate(156 74)" stroke="#E8505B" strokeWidth={5} strokeLinecap="round" fill="none">
+          <path d="M-13 -4 q9 0 9 -9" />
+          <path d="M4 -13 q0 9 9 9" />
+          <path d="M13 4 q-9 0 -9 9" />
+          <path d="M-4 13 q0 -9 -9 -9" />
+        </g>
+        <g fill="#D9D0DE" opacity={0.9}>
+          <circle cx={40} cy={76} r={7} className="steam" />
+          <circle cx={30} cy={62} r={5} className="steam" />
+          <circle cx={24} cy={50} r={3.5} className="steam" />
+        </g>
+      </g>
+    )
+  return null
+}
+
+export function BongSvg({ pose, wear, mood = 'hien' }: { pose: BongPose; wear?: Wear | null; mood?: BongMood }) {
+  const base = faceOf[pose]
+  const face: Face = mood === 'hien' ? base : mood === 'gian' ? 'angry' : 'annoyed'
   const lift = pose === 'happy-jump' ? -8 : 0
   return (
     <svg viewBox="0 0 200 200" role="img" aria-label="Bé Bông" className="h-full w-full overflow-visible">
@@ -290,12 +352,19 @@ export function BongSvg({ pose, wear }: { pose: BongPose; wear?: Wear | null }) 
         {/* má hồng */}
         <ellipse cx={64} cy={132} rx={11} ry={7} fill={PINK} opacity={0.75} />
         <ellipse cx={136} cy={132} rx={11} ry={7} fill={PINK} opacity={0.75} />
+        {mood === 'gian' && (
+          <g fill="#FF5A6E" opacity={0.55}>
+            <ellipse cx={64} cy={132} rx={14} ry={9} />
+            <ellipse cx={136} cy={132} rx={14} ry={9} />
+          </g>
+        )}
         <Eyes face={face} />
         <Mouth face={face} />
         <WearMid wear={wear} />
         <Prop pose={pose} />
         <WearTop wear={wear} noHat={pose === 'crown'} />
       </g>
+      <MoodMarks mood={face === 'angry' ? 'gian' : face === 'annoyed' ? 'kho-chiu' : 'hien'} />
     </svg>
   )
 }
@@ -305,19 +374,24 @@ export default function Bong({
   size = 96,
   className = '',
   wear,
+  mood,
 }: {
   pose?: BongPose
   size?: number
   className?: string
   /** phụ kiện; bỏ trống = theo dịp lễ đang diễn ra, null = không đeo */
   wear?: Wear | null
+  /** tính khí; bỏ trống = theo tính khí hiện tại của Bông */
+  mood?: BongMood
 }) {
+  const live = useBongMood().mood
+  const m = mood ?? live
   const png = pngFor(pose)
   const { h } = useCurrentHoliday()
   const w = wear === undefined ? h?.wear : wear
   return (
-    <div className={`shrink-0 ${className}`} style={{ width: size, height: size }}>
-      {png ? <img src={png} alt="Bé Bông" className="h-full w-full object-contain" /> : <BongSvg pose={pose} wear={w} />}
+    <div className={`shrink-0 ${m === 'gian' ? 'bong-fume' : ''} ${className}`} style={{ width: size, height: size }}>
+      {png && m === 'hien' ? <img src={png} alt="Bé Bông" className="h-full w-full object-contain" /> : <BongSvg pose={pose} wear={w} mood={m} />}
     </div>
   )
 }

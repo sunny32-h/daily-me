@@ -5,10 +5,12 @@ import { loadSettings, useSettings } from '../../db/settings'
 import { AiError, ask, inCooldown, useHasKey } from '../../lib/ai'
 import { todayKey } from '../../lib/date'
 import { persona, todaySig } from './context'
+import { bongMood, useBongMood } from '../../lib/bongMood'
 import { PAGES, type PageKey } from './pageTalk'
 import Md from './Md'
 
-const cacheKey = (page: PageKey) => `dm-bong-${page}-${todayKey()}`
+// mỗi tính khí một lời riêng: Bông đổi tính khí là nói lại liền
+const cacheKey = (page: PageKey) => `dm-bong-${page}-${bongMood()}-${todayKey()}`
 const running = new Map<PageKey, Promise<string>>()
 
 /** Dọn lời nói cũ của các ngày trước cho nhẹ máy. */
@@ -41,6 +43,7 @@ ${await def.data(s)}`
 export default function BongLive({ page, pose, size, children }: { page: PageKey; pose: BongPose; size?: number; children: ReactNode }) {
   const has = useHasKey()
   const s = useSettings()
+  const mood = useBongMood().mood
   const [text, setText] = useState<string | null>(() => localStorage.getItem(cacheKey(page)))
   const [busy, setBusy] = useState(false)
   const allowed = !!s && PAGES[page].share.every((k) => s.aiShare[k])
@@ -67,8 +70,8 @@ export default function BongLive({ page, pose, size, children }: { page: PageKey
     if (!on) return
     sweep()
     const cached = localStorage.getItem(cacheKey(page))
+    setText(cached)
     if (cached) {
-      setText(cached)
       // chị ghi thêm gì mới (vd vừa ngủ dậy) → Bông đọc lại rồi nói lại cho hợp
       if (page === 'today')
         todaySig().then((sig) => {
@@ -77,7 +80,7 @@ export default function BongLive({ page, pose, size, children }: { page: PageKey
         })
     } else if (navigator.onLine && !inCooldown()) run(false)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [on, page])
+  }, [on, page, mood])
 
   if (!on || (!text && !busy)) return <BongSays pose={pose} size={size}>{children}</BongSays>
   return (

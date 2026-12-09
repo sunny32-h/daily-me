@@ -30,6 +30,7 @@ import BongLive from '../bong/BongLive'
 import BongPicksCard from './BongPicksCard'
 import { CARDS, useHomePlan, type CardId } from './homePlan'
 import { useHasKey } from '../../lib/ai'
+import { MOOD_INFO, useBongMood } from '../../lib/bongMood'
 
 const CARD_EL: Record<CardId, () => ReactNode> = {
   letter: LetterTodayCard,
@@ -50,6 +51,7 @@ export default function TodayPage({ settings }: { settings: Settings }) {
   const streak = useStreak()
   const daysUsed = useLiveQuery(countDaysUsed, [])
   const stage = daysUsed === undefined ? null : stageOf(daysUsed)
+  const bm = useBongMood()
   const [sheet, setSheet] = useState<SheetId>(null)
   const v = voiceOf(settings)
   const aiReady = useHasKey()
@@ -115,7 +117,18 @@ export default function TodayPage({ settings }: { settings: Settings }) {
       </div>
       <div className="mb-3 flex items-start justify-between gap-2">
         <h1 className="text-[26px] leading-tight font-extrabold">{greeting(v, now)}</h1>
-        <MusicButton className="mt-0.5 shrink-0" />
+        <span className="mt-0.5 flex shrink-0 items-center gap-1.5">
+          {bm.mood !== 'hien' && (
+            <button
+              className={`grid h-10 w-10 place-items-center rounded-full bg-pink-soft text-xl ${bm.mood === 'gian' ? 'shake' : ''}`}
+              onClick={() => toast(`${MOOD_INFO[bm.mood].chip}${bm.why ? `: ${bm.why}` : ''}`)}
+              aria-label={MOOD_INFO[bm.mood].chip}
+            >
+              {MOOD_INFO[bm.mood].emoji}
+            </button>
+          )}
+          <MusicButton />
+        </span>
       </div>
       <BongLive page="today" pose={line.pose}>{line.text}</BongLive>
       <BongPicksCard plan={home.plan} loading={home.loading} onRefresh={() => void home.refresh()} you={v.p} />

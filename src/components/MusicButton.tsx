@@ -1,4 +1,5 @@
 /** Nút nhạc nền 🎵 + bảng chọn bài, âm lượng. Đặt được ở bất kỳ đâu. */
+import { useBongMood } from '../lib/bongMood'
 import { useEffect, useState } from 'react'
 import { useLocation } from 'react-router-dom'
 import { TRACKS, initMusic, music, resolvedTrack, useMusic } from '../lib/music'
@@ -94,5 +95,7 @@ export function MusicSync() {
   useEffect(() => initMusic(), [])
   useEffect(() => music.setHoliday(h?.id ?? null), [h])
   useEffect(() => music.setScene(path.startsWith('/tro-choi/') ? 'game' : 'app'), [path])
+  const mood = useBongMood().mood
+  useEffect(() => music.setMood(mood), [mood])
   return null
 }

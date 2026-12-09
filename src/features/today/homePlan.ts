@@ -4,10 +4,11 @@
  * Bông nghĩ lại khi mình check-in mood/năng lượng/giấc ngủ mới, hoặc khi sang buổi khác trong ngày.
  */
 import { useEffect, useSyncExternalStore } from 'react'
-import type { DayLog } from '../../db/db'
+import { db, type DayLog } from '../../db/db'
 import { loadSettings, type Settings } from '../../db/settings'
 import { ask, inCooldown, parseJson } from '../../lib/ai'
-import { todayKey } from '../../lib/date'
+import { shiftKey, sleepMinutes, todayKey } from '../../lib/date'
+import { isMood, setAutoMood, type BongMood } from '../../lib/bongMood'
 import { brain, persona } from '../bong/context'
 import { GAMES } from '../games/catalog'
 
@@ -122,6 +123,25 @@ function localPlan(log: DayLog | undefined): HomePlan {
   return { note: low ? 'Hôm nay mình đi chậm thôi nha ♡' : 'Em xếp sẵn vài thứ hợp với hôm nay nè ✨', picks: picks.slice(0, 4), order: h < 11 ? ['news', 'ask'] : ['ask'], local: true }
 }
 
+/* ---- Tính khí Bông ---- */
+/** Buồn / chế độ nhẹ nhàng → Bông luôn hiền, không mắng lúc mình đang yếu lòng. */
+function applyMood(mood: BongMood, why: string, log: DayLog | undefined) {
+  if ((log?.mood && log.mood <= 2) || log?.isSoftMode) return setAutoMood('hien', 'chị đang buồn/mệt, em chăm chị trước')
+  setAutoMood(mood, why)
+}
+const lateSleep = (t?: string) => !!t && t >= '03:00' && t < '12:00'
+/** Không có AI: Bông tự đoán tính khí từ giờ ngủ mấy hôm gần đây + việc để dành. */
+async function localMood(log: DayLog | undefined) {
+  const today = todayKey()
+  const logs = await db.dayLogs.where('date').between(shiftKey(today, -2), today, true, true).toArray()
+  const late = logs.filter((l) => lateSleep(l.sleepStart) || (sleepMinutes(l.sleepStart, l.sleepEnd) ?? 999) < 300).length
+  const pushed = (await db.tasks.where('done').equals(0).toArray()).filter((t) => t.postponeCount >= 3).length
+  const lateNow = lateSleep(log?.sleepStart)
+  if (late >= 3 || (late >= 2 && pushed >= 2)) return applyMood('gian', `${late} hôm liền thức khuya / ngủ quá ít${pushed ? `, ${pushed} việc để dành mãi` : ''}`, log)
+  if (lateNow || late >= 1 || pushed >= 3) return applyMood('kho-chiu', lateNow ? `ngủ lúc ${log!.sleepStart}` : pushed >= 3 ? `${pushed} việc để dành hoài` : 'gần đây ngủ ít quá', log)
+  applyMood('hien', '', log)
+}
+
 /* ---- Bông hỏi AI ---- */
 async function aiPlan(s: Settings, log: DayLog | undefined): Promise<HomePlan> {
   const list = targets()
@@ -133,7 +153,13 @@ Chọn 3–4 việc HỢP NHẤT lúc này từ danh sách id bên dưới, mỗ
 Gợi ý cân bằng: mệt/buồn → chăm mình, game nhẹ (candy, berry, pairs), tâm sự; năng lượng cao → gym, game phản xạ/rèn não; rảnh/ngày nghỉ → tin tức, phim sách; tối → nhật ký; có lịch học/deadline → học bài. Không gợi ý gym khi đang ốm, mệt hay ngủ ít. Không gợi ý ăn kiêng/giảm cân.
 Viết thêm "note": 1 câu Bông nhận xét ngắn về hôm nay có nhắc tới xu hướng mấy ngày qua (dưới 25 chữ).
 "order": xếp các thẻ trên trang chủ theo mức hợp lúc này (thẻ nào nên lên trước): ${CARDS.map((c) => `${c} (${CARD_DESC[c]})`).join(', ')}.
-Chỉ trả về JSON: {"note":"...","picks":[{"id":"...","why":"..."}],"order":["..."]}
+"bong": tự đánh giá TÍNH KHÍ của Bông lúc này dựa trên cách người dùng sống mấy ngày qua và hôm nay:
+- "hien": bình thường, đang cố gắng, hoặc đang buồn/mệt lả/ốm nặng/chế độ nhẹ nhàng (lúc này PHẢI hiền để chăm).
+- "kho-chiu": có thói quen xấu đáng nhắc: thức khuya/thức tới sáng, ngủ quá ít, bỏ bữa, uống quá ít nước, việc để dành nhiều lần, deadline gần mà chưa đụng tới, cày điện thoại quá nhiều…
+- "gian": lặp lại nhiều ngày liền dù đã nhắc (vd 3 đêm liền thức tới sáng), hoặc deadline sát nút (≤2 ngày) mà vẫn bỏ bê, hoặc nhiều vấn đề cùng lúc nghiêm trọng.
+"why": lý do ngắn, cụ thể bằng số liệu (dưới 16 chữ, vd "thức tới 6h sáng 3 hôm liền, deadline thứ 7").
+Viết "note" và "why" của picks đúng giọng của tính khí vừa chọn.
+Chỉ trả về JSON: {"bong":{"mood":"hien|kho-chiu|gian","why":"..."},"note":"...","picks":[{"id":"...","why":"..."}],"order":["..."]}
 
 Danh sách id: ${list.map((t) => `${t.id} = ${t.label}`).join('; ')}
 
@@ -141,7 +167,8 @@ Hôm nay: ${log ? JSON.stringify({ mood: log.mood, energy: log.energy, ngủ: lo
 
 Dữ liệu người dùng (đọc hết, kể cả ghi chú nhanh và tin nhắn chat):
 ${await brain(s)}`
-  const j = parseJson<HomePlan>(await ask(sys, [{ role: 'user', text: 'Sắp xếp trang chủ hôm nay giúp mình nha' }], { json: true, temperature: 0.7 }))
+  const j = parseJson<HomePlan & { bong?: { mood?: string; why?: string } }>(await ask(sys, [{ role: 'user', text: 'Sắp xếp trang chủ hôm nay giúp mình nha' }], { json: true, temperature: 0.7 }))
+  if (j?.bong && isMood(j.bong.mood)) applyMood(j.bong.mood, String(j.bong.why ?? ''), log)
   const ids = new Set(list.map((t) => t.id))
   const picks = (j?.picks ?? []).filter((p) => p && ids.has(p.id) && typeof p.why === 'string').slice(0, 4)
   if (!picks.length) throw new Error('no picks')
@@ -172,6 +199,7 @@ export async function planHome(log: DayLog | undefined, force = false) {
         return
       }
       plan = localPlan(log)
+      await localMood(log)
     }
     save({ date, basis, at: Date.now(), plan })
   } finally {
@@ -189,7 +217,10 @@ export function useHomePlan(log: DayLog | undefined, ready: boolean, enabled: bo
     // đợi 1.2s để mình check-in xong rồi Bông mới nghĩ (đỡ gọi AI nhiều lần)
     const id = setTimeout(() => {
       if (!ready) {
-        if (!(s?.date === todayKey() && s.basis === basis)) save({ date: todayKey(), basis, at: Date.now(), plan: localPlan(log) })
+        if (!(s?.date === todayKey() && s.basis === basis)) {
+          save({ date: todayKey(), basis, at: Date.now(), plan: localPlan(log) })
+          void localMood(log)
+        }
         return
       }
       void planHome(log)

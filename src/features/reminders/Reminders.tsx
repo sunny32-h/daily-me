@@ -1,10 +1,11 @@
+import { useBongMood } from '../../lib/bongMood'
 import { useCallback, useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { db } from '../../db/db'
 import { isScheduled, toggleHabit } from '../../db/habits'
 import { toggleTask } from '../../db/days'
 import { useSettings } from '../../db/settings'
-import { nagLine } from '../../lib/bong'
+import { nagLine, nagMax } from '../../lib/bong'
 import { todayKey } from '../../lib/date'
 import { useVoice } from '../../lib/useVoice'
 import Bong from '../../components/Bong'
@@ -82,8 +83,8 @@ export default function Reminders() {
   const settings = useSettings()
   const v = useVoice()
   const [cur, setCur] = useState<{ due: Due; attempt: 1 | 2 | 3 } | null>(null)
-  const level = settings?.nagLevel ?? 'vua'
-  const max = level === 'hien' ? 1 : level === 'vua' ? 2 : 3
+  const level = useBongMood().mood
+  const max = nagMax(level)
 
   const check = useCallback(async () => {
     if (document.visibilityState !== 'visible' || cur) return
