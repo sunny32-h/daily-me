@@ -21,3 +21,9 @@ Khi có ảnh PNG tự tạo, chỉ cần thả file vào thư mục này với 
 | `reading.png` | Nhật ký, sách |
 | `thinking.png` | Đang suy nghĩ, tính năng sắp có |
 | `star-cloud.png` | Màn chào đầu tiên |
+
+**Đã có (đợt 1, vẽ bằng ChatGPT):** hello, sleep, study, eat, drink-water, gym, sad-hug, happy-jump, crown.
+
+Thêm (không cần sửa code):
+- Tính khí: `<tư-thế>--kho-chiu.png`, `<tư-thế>--gian.png` (thiếu thì dùng `hello--<tính-khí>.png`, không có nữa thì dùng hình vẽ code).
+- Ngày lễ: `holiday-santa|tet|party|hearts|flowers|lantern|witch.png` (dùng cho tư thế chào / nhảy). Chưa có thì cài biểu tượng nhỏ 🎄🧧… cạnh Bông.

@@ -4,6 +4,7 @@ import Bong, { type BongPose } from './Bong'
 import { moodInfo } from '../lib/mood'
 import { useNavigate } from 'react-router-dom'
 import { IconBack } from './icons'
+import Md, { stripJson } from '../features/bong/Md'
 
 /* ---------- Bảng trượt từ dưới lên ---------- */
 export function Sheet({
@@ -130,20 +131,78 @@ export function burstHearts(x: number, y: number, n = 5) {
 }
 
 /* ---------- Bông nói ---------- */
+/** Những câu Bông đã "gõ" xong trong lần mở app này (mở lại trang thì hiện luôn, khỏi gõ lại). */
+const typedOnce = new Set<string>()
+function useTyping(text?: string): number {
+  const done = !text || typedOnce.has(text) || matchMedia('(prefers-reduced-motion: reduce)').matches
+  const [n, setN] = useState(done ? Infinity : 0)
+  useEffect(() => {
+    if (!text) return
+    if (typedOnce.has(text) || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      setN(Infinity)
+      return
+    }
+    let i = 0
+    setN(0)
+    const id = setInterval(() => {
+      i += 2
+      if (i >= text.length) {
+        clearInterval(id)
+        typedOnce.add(text)
+        setN(Infinity)
+      } else setN(i)
+    }, 30)
+    return () => clearInterval(id)
+  }, [text])
+  return n
+}
+
+/**
+ * Bông nói: bé Bông + ô thoại có đuôi chỉ vào Bông.
+ * `say` = lời Bông (chữ hiện dần như đang nói, Bông nhún nhún theo); `children` = phần thêm bên dưới / câu soạn sẵn.
+ * `thinking` = đang nghĩ → ba chấm nhảy nhảy.
+ */
 export function BongSays({
   pose,
   children,
   size = 84,
+  say,
+  thinking,
 }: {
   pose: BongPose
-  children: ReactNode
+  children?: ReactNode
   size?: number
+  say?: string
+  thinking?: boolean
 }) {
+  const n = useTyping(say)
+  const typing = !!say && n !== Infinity
+  const plain = say ? stripJson(say).replace(/\*\*/g, '') : ''
   return (
-    <div className="flex items-end gap-2">
-      <Bong pose={pose} size={size} className="bob" />
-      <div className="card relative mb-3 flex-1 rounded-[20px] rounded-bl-md px-4 py-3 text-[15px] leading-snug font-semibold">
-        {children}
+    <div className="flex items-end gap-2.5">
+      <Bong pose={pose} size={size} className="bob" talking={typing} />
+      <div className="say-bubble pop-in card relative mb-3 flex-1 rounded-[20px] px-4 py-3 text-[15px] leading-snug font-semibold">
+        {thinking && !say ? (
+          <span className="typing-dots" aria-label="Bông đang nghĩ">
+            <i />
+            <i />
+            <i />
+          </span>
+        ) : say ? (
+          <div className="grid gap-1">
+            {typing ? (
+              <p className="whitespace-pre-line">
+                {plain.slice(0, n)}
+                <span className="say-caret" />
+              </p>
+            ) : (
+              <Md text={say} />
+            )}
+            {!typing && children}
+          </div>
+        ) : (
+          children
+        )}
       </div>
     </div>
   )

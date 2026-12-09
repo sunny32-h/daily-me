@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { hidesBow, WearMid, WearTop } from './BongWear'
 import { useCurrentHoliday, type Wear } from '../features/holiday/holidays'
 import { useBongMood, type BongMood } from '../lib/bongMood'
@@ -29,9 +29,22 @@ const pngs = import.meta.glob('../assets/bong/*.png', { eager: true, import: 'de
   string
 >
 
-function pngFor(pose: BongPose): string | undefined {
-  return pngs[`../assets/bong/${pose}.png`]
+const pic = (name: string) => pngs[`../assets/bong/${name}.png`]
+
+/**
+ * Chọn ảnh vẽ tay cho Bông (nếu có), theo thứ tự:
+ * - đang khó chịu / giận: `<tư-thế>--<tính-khí>.png` → `hello--<tính-khí>.png` → (không có thì dùng hình vẽ code)
+ * - đang dịp lễ (chỉ khi hiền, tư thế chào): `holiday-<đồ>.png`
+ * - còn lại: `<tư-thế>.png`
+ */
+function pngFor(pose: BongPose, mood: BongMood, wear?: Wear | null): string | undefined {
+  if (mood !== 'hien') return pic(`${pose}--${mood}`) ?? pic(`hello--${mood}`)
+  if (wear && (pose === 'hello' || pose === 'happy-jump')) return pic(`holiday-${wear}`) ?? pic(pose)
+  return pic(pose)
 }
+
+/** Đồ lễ cài thêm cạnh ảnh khi chưa có ảnh lễ riêng. */
+const WEAR_BADGE: Record<Wear, string> = { santa: '🎄', party: '🎉', tet: '🧧', hearts: '💕', flowers: '🌸', lantern: '🏮', witch: '🎃' }
 
 type Face = 'smile' | 'joy' | 'sad' | 'sleepy' | 'think' | 'calm' | 'annoyed' | 'angry'
 
@@ -375,6 +388,7 @@ export default function Bong({
   className = '',
   wear,
   mood,
+  talking,
 }: {
   pose?: BongPose
   size?: number
@@ -383,15 +397,42 @@ export default function Bong({
   wear?: Wear | null
   /** tính khí; bỏ trống = theo tính khí hiện tại của Bông */
   mood?: BongMood
+  /** đang nói: nhún nhún theo lời */
+  talking?: boolean
 }) {
+  const [hop, setHop] = useState(0)
   const live = useBongMood().mood
   const m = mood ?? live
-  const png = pngFor(pose)
   const { h } = useCurrentHoliday()
   const w = wear === undefined ? h?.wear : wear
+  const png = pngFor(pose, m, w)
+  const badge = png && w && m === 'hien' && !png.includes(`holiday-${w}`) ? WEAR_BADGE[w] : null
   return (
-    <div className={`shrink-0 ${m === 'gian' ? 'bong-fume' : ''} ${className}`} style={{ width: size, height: size }}>
-      {png && m === 'hien' ? <img src={png} alt="Bé Bông" className="h-full w-full object-contain" /> : <BongSvg pose={pose} wear={w} mood={m} />}
+    <div
+      className={`relative shrink-0 ${m === 'gian' ? 'bong-fume' : ''} ${className}`}
+      style={{ width: size, height: size }}
+      onPointerDown={() => setHop((h) => h + 1)}
+    >
+      {/* chạm vào Bông → Bông nhảy lên + thả tim */}
+      <div key={hop} className={`h-full w-full ${hop ? 'bong-hop' : ''}`}>
+        <div className={`h-full w-full ${talking ? 'bong-talk' : 'bong-idle'}`}>
+          {png ? (
+            <img src={png} alt="Bé Bông" className="h-full w-full object-contain select-none" draggable={false} />
+          ) : (
+            <BongSvg pose={pose} wear={w} mood={m} />
+          )}
+        </div>
+      </div>
+      {badge && (
+        <span aria-hidden className="pointer-events-none absolute right-[2%] bottom-[2%] leading-none" style={{ fontSize: size * 0.24 }}>
+          {badge}
+        </span>
+      )}
+      {hop > 0 && (
+        <span key={`h${hop}`} aria-hidden className="float-up pointer-events-none absolute -top-1 right-0 text-lg text-pink">
+          {m === 'gian' ? '💢' : m === 'kho-chiu' ? '💧' : '♡'}
+        </span>
+      )}
     </div>
   )
 }

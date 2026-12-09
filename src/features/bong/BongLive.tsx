@@ -7,7 +7,6 @@ import { todayKey } from '../../lib/date'
 import { persona, todaySig } from './context'
 import { bongMood, useBongMood } from '../../lib/bongMood'
 import { PAGES, type PageKey } from './pageTalk'
-import Md from './Md'
 
 // mỗi tính khí một lời riêng: Bông đổi tính khí là nói lại liền
 const cacheKey = (page: PageKey) => `dm-bong-${page}-${bongMood()}-${todayKey()}`
@@ -84,11 +83,9 @@ export default function BongLive({ page, pose, size, children }: { page: PageKey
 
   if (!on || (!text && !busy)) return <BongSays pose={pose} size={size}>{children}</BongSays>
   return (
-    <BongSays pose={busy && !text ? 'thinking' : pose} size={size}>
+    <BongSays pose={busy && !text ? 'thinking' : pose} size={size} say={text ?? undefined} thinking={busy && !text}>
       {text ? (
-        <div className="grid gap-1">
-          <Md text={text} />
-          <button
+        <button
             className="justify-self-end text-[12px] font-bold text-ink-soft disabled:opacity-50"
             disabled={busy}
             onClick={() => run(true)}
@@ -96,10 +93,7 @@ export default function BongLive({ page, pose, size, children }: { page: PageKey
           >
             {busy ? 'Bông đang nghĩ…' : '✨ nói lại'}
           </button>
-        </div>
-      ) : (
-        <span className="text-ink-soft">Bông đang đọc dữ liệu của {s?.pronoun ?? 'chị'}…</span>
-      )}
+      ) : null}
     </BongSays>
   )
 }

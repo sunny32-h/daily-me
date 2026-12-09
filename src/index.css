@@ -544,3 +544,73 @@ html.dark[data-bong-mood='gian'] {
 @media (prefers-reduced-motion: reduce) {
   .alert-red, .siren { animation: none; }
 }
+
+/* ---------- Bông "sống": thở, nghiêng đầu, nhảy khi chạm, nhún khi nói ---------- */
+.bong-idle {
+  transform-origin: 50% 95%;
+  animation: bong-idle 6s ease-in-out infinite;
+}
+@keyframes bong-idle {
+  0%, 100% { transform: scale(1, 1) rotate(0); }
+  20% { transform: scale(1.025, 0.975) rotate(0); }
+  40% { transform: scale(1, 1) rotate(0); }
+  60% { transform: scale(1.025, 0.975) rotate(0); }
+  72% { transform: scale(1, 1) rotate(-4deg); }
+  80% { transform: scale(1, 1) rotate(3deg); }
+  88% { transform: scale(1, 1) rotate(0); }
+}
+.bong-talk {
+  transform-origin: 50% 95%;
+  animation: bong-talk 0.28s ease-in-out infinite alternate;
+}
+@keyframes bong-talk {
+  from { transform: translateY(0) scale(1, 1); }
+  to { transform: translateY(-3px) scale(1.035, 0.965); }
+}
+.bong-hop {
+  transform-origin: 50% 100%;
+  animation: bong-hop 0.6s cubic-bezier(0.3, 0.7, 0.4, 1.2);
+}
+@keyframes bong-hop {
+  0% { transform: scale(1.1, 0.88); }
+  35% { transform: translateY(-18%) scale(0.94, 1.08); }
+  70% { transform: translateY(0) scale(1.06, 0.94); }
+  100% { transform: none; }
+}
+.say-bubble::before {
+  content: '';
+  position: absolute;
+  left: -9px;
+  bottom: 14px;
+  border: 9px solid transparent;
+  border-left: 0;
+  border-right-color: var(--card-solid);
+  filter: drop-shadow(-1px 0 0 var(--line));
+}
+.say-caret {
+  display: inline-block;
+  width: 2px;
+  height: 1em;
+  margin-left: 2px;
+  vertical-align: -2px;
+  background: var(--pink);
+  animation: caret 0.8s steps(1) infinite;
+}
+@keyframes caret { 50% { opacity: 0; } }
+.typing-dots { display: inline-flex; gap: 5px; padding: 4px 0; }
+.typing-dots i {
+  width: 8px;
+  height: 8px;
+  border-radius: 99px;
+  background: var(--pink);
+  animation: dots 1s ease-in-out infinite;
+}
+.typing-dots i:nth-child(2) { animation-delay: 0.15s; }
+.typing-dots i:nth-child(3) { animation-delay: 0.3s; }
+@keyframes dots {
+  0%, 60%, 100% { transform: translateY(0); opacity: 0.5; }
+  30% { transform: translateY(-6px); opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bong-idle, .bong-talk, .bong-hop, .say-caret, .typing-dots i { animation: none; }
+}
