@@ -35,5 +35,3 @@ export async function estimateMeal(id: number): Promise<boolean> {
   return true
 }
 
-// TẠM để kiểm tra AI đọc ảnh trên bản thật (không ghi dữ liệu) — sẽ gỡ sau khi thử
-;(window as unknown as { __dmGuessMeal: typeof guessMeal }).__dmGuessMeal = guessMeal
