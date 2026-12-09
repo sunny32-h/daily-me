@@ -138,6 +138,8 @@ export async function checkKey(): Promise<string> {
 export interface Turn {
   role: 'user' | 'model'
   text: string
+  /** ảnh gửi kèm (base64, không có tiền tố data:) */
+  images?: { mime: string; data: string }[]
 }
 
 export interface Source {
@@ -162,7 +164,7 @@ async function generate(
 ): Promise<{ text: string; sources: Source[]; model: string }> {
   const body = {
     systemInstruction: { parts: [{ text: system }] },
-    contents: turns.map((t) => ({ role: t.role, parts: [{ text: t.text }] })),
+    contents: turns.map((t) => ({ role: t.role, parts: [...(t.images ?? []).map((i) => ({ inline_data: { mime_type: i.mime, data: i.data } })), { text: t.text }] })),
     ...(opts.search ? { tools: [{ google_search: {} }] } : {}),
     generationConfig: {
       temperature: opts.temperature ?? 0.8,

@@ -55,6 +55,21 @@ export interface Photo {
   lat?: number
   lng?: number
   placeName?: string
+  /** Bông AI xem ảnh: thấy gì + chữ đọc được trong ảnh */
+  aiNote?: string
+  createdAt: number
+}
+
+/** Một bữa ăn / món uống trong ngày */
+export interface Meal {
+  id?: number
+  date: string
+  time: string // HH:MM
+  items: string
+  photoBlob?: Blob
+  /** calo ước tính (Bông AI đoán, chỉ để tham khảo) */
+  kcal?: number
+  kcalNote?: string
   createdAt: number
 }
 
@@ -300,6 +315,7 @@ export class DailyMeDB extends Dexie {
   places!: EntityTable<Place, 'id'>
   monthlyResets!: Table<MonthlyReset, string>
   aiChats!: EntityTable<AiChat, 'id'>
+  meals!: EntityTable<Meal, 'id'>
 
   constructor() {
     super('daily-me')
@@ -334,6 +350,8 @@ export class DailyMeDB extends Dexie {
     })
     // v2 (đợt 4): ghim tay trên bản đồ ký ức
     this.version(2).stores({ places: '++id, date' })
+    // v3: nhật ký ăn uống
+    this.version(3).stores({ meals: '++id, date' })
 
     // Mã số mới dạng "thời gian + ngẫu nhiên" thay vì 1, 2, 3… để nhiều máy cùng đồng bộ không bị trùng
     for (const t of this.tables)

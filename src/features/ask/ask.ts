@@ -11,6 +11,7 @@ import { ask, hasKeyNow, inCooldown, parseJson } from '../../lib/ai'
 import { voiceOf } from '../../lib/bong'
 import { prettyDate, shiftKey, todayKey } from '../../lib/date'
 import { fmtMoney } from '../../lib/money'
+import { blobToInline } from '../../lib/image'
 import { brain, persona, remember, todaySig } from '../bong/context'
 
 export interface Question {
@@ -108,9 +109,10 @@ type Act =
   | { t: 'person'; name: string; relation?: string; birthday?: string }
   | { t: 'workout'; date?: string; note: string }
   | { t: 'fact'; text: string }
+  | { t: 'meal'; date?: string; time?: string; items: string; kcal?: number }
 
 export interface Undo {
-  adds: { table: 'transactions' | 'tasks' | 'media' | 'wishes' | 'people' | 'workouts'; id: number }[]
+  adds: { table: 'transactions' | 'tasks' | 'media' | 'wishes' | 'people' | 'workouts' | 'meals'; id: number }[]
   days: { date: string; prev: DayLog | null }[]
   habits: { key: [number, string]; prev: HabitCheck | null }[]
   facts?: string[]
@@ -123,12 +125,16 @@ const num = (x: unknown, lo: number, hi: number) => (typeof x === 'number' && is
 type ActT = Act['t']
 interface FileOpts {
   /** Nguồn lời kể: trả lời Bông hỏi, tin nhắn chat hay ghi chú nhanh */
-  source?: 'ask' | 'chat' | 'note'
+  source?: 'ask' | 'chat' | 'note' | 'photo'
   /** Chỉ cho phép các loại thao tác này */
   allow?: ActT[]
+  /** ảnh gửi kèm cho Bông xem */
+  images?: { mime: string; data: string }[]
+  /** ảnh đính vào bữa ăn nếu Bông nhận ra đây là đồ ăn/uống */
+  mealPhoto?: Blob
 }
 
-export async function fileAnswers(qa: { q: string; a: string }[], opts: FileOpts = {}): Promise<{ reply: string; done: string[]; undo: Undo }> {
+export async function fileAnswers(qa: { q: string; a: string }[], opts: FileOpts = {}): Promise<{ reply: string; done: string[]; undo: Undo; seen?: string }> {
   const source = opts.source ?? 'ask'
   const s = await loadSettings()
   const v = voiceOf(s)
@@ -144,7 +150,9 @@ export async function fileAnswers(qa: { q: string; a: string }[], opts: FileOpts
       ? `\nĐây là TIN NHẮN người dùng vừa chat với Bông (kèm câu Bông nói ngay trước, nếu có). Phần lớn tin nhắn chỉ là trò chuyện → trả về "actions": [] . Chỉ ghi khi người dùng KỂ RÕ một điều đã xảy ra / số liệu cụ thể (giờ ngủ dậy, mood, đã uống nước, đã tiêu tiền, đã tập, đã làm thói quen…) hoặc NHỜ nhớ một việc/lịch hẹn. Không ghi câu hỏi, giả định, ý định mơ hồ ("chắc mai đi gym"). Không viết nhật ký từ chat.`
       : source === 'note'
         ? `\nĐây là GHI CHÚ NHANH người dùng vừa quăng vào Inbox (việc cần làm, khoản tiền… sẽ được phân loại riêng). Chỉ trích ra thông tin về bản thân/hôm nay (giờ ngủ dậy, mood, năng lượng, nước, đã tập, thói quen đã làm, sở thích, người quen, phim/sách). Không có thì "actions": [] .`
-        : ''
+        : source === 'photo'
+          ? `\nĐây là ẢNH người dùng vừa lưu vào kỷ niệm (kèm chú thích, tag, địa điểm nếu có). Nhìn kỹ ảnh và ĐỌC CHỮ trong ảnh (nhãn chai, menu, bảng hiệu, hoá đơn, màn hình…). Đồ ăn/thức uống → "meal" (vd kombucha, trà sữa, cơm tấm) và nếu là món/thói quen hay lặp lại thì thêm "fact" (vd "Hay uống kombucha"); khớp thói quen → "habit"; đang ở quán/địa điểm (từ địa điểm, bảng hiệu) → "fact" kiểu "Đã tới <nơi> ngày <ngày>"; hoá đơn có tổng tiền rõ → "money"; bìa sách/poster phim → "media"; tập gym → "workout". Ảnh selfie/phong cảnh không có gì để ghi thì "actions": [] .`
+          : ''
   const allowNote = opts.allow ? `\nCHỈ được dùng các loại: ${opts.allow.join(', ')}.` : ''
   const sys = `Em là bộ phận sắp xếp dữ liệu của app Daily Me. Đọc lời người dùng rồi chuyển thành danh sách thao tác ghi dữ liệu.${srcRule}${allowNote}
 Đã ghi sẵn trong app (KHÔNG ghi trùng; chỉ ghi khi người dùng nói thông tin mới khác đi): ${already}
@@ -160,10 +168,11 @@ Các loại thao tác (chỉ dùng khi người dùng THỰC SỰ nói tới, kh
 - {"t":"person","name":"...","relation":"...","birthday":"MM-DD hoặc YYYY-MM-DD"}
 - {"t":"workout","date":"YYYY-MM-DD","note":"tập gì"}
 - {"t":"fact","text":"điều về người dùng đáng nhớ lâu dài (sở thích, món ăn, tính cách, người quan trọng…), viết ngắn ở ngôi thứ ba: 'Thích ăn phở'"}
+- {"t":"meal","date":"YYYY-MM-DD","time":"HH:MM (giờ ăn; không rõ thì giờ hiện tại)","items":"các món đã ăn/uống, ngắn gọn","kcal":số calo ước tính cả bữa (chỉ để tham khảo)} — đã ăn / uống gì
 Không ghi cân nặng. Không ghi gì về kinh nguyệt.
-Chỉ trả về JSON: {"actions":[...],"reply":"1–2 câu Bông (xưng em, gọi ${v.you}) cảm ơn và nhắc ngắn đã ghi những gì, dễ thương, không phán xét"}`
+${opts.images?.length ? 'Thêm trường "seen": mô tả ngắn (dưới 30 chữ) trong ảnh có gì + chữ đọc được quan trọng.\n' : ''}Chỉ trả về JSON: {"actions":[...],${opts.images?.length ? '"seen":"...",' : ''}"reply":"1–2 câu Bông (xưng em, gọi ${v.you}) cảm ơn và nhắc ngắn đã ghi những gì, dễ thương, không phán xét"}`
   if (source === 'ask') remember(text)
-  const j = parseJson<{ actions?: Act[]; reply?: string }>(await ask(sys, [{ role: 'user', text }], { json: true, temperature: 0.2 }))
+  const j = parseJson<{ actions?: Act[]; reply?: string; seen?: string }>(await ask(sys, [{ role: 'user', text, images: opts.images }], { json: true, temperature: 0.2 }))
   if (!j) throw new Error('Em đọc chưa hiểu, mình viết lại giúp em nha 🥺')
 
   const undo: Undo = { adds: [], days: [], habits: [] }
@@ -247,6 +256,19 @@ Chỉ trả về JSON: {"actions":[...],"reply":"1–2 câu Bông (xưng em, g�
         const id = await db.workouts.add({ date: okDate(a.date), exercises: [], note: a.note.trim() })
         undo.adds.push({ table: 'workouts', id: id as number })
         done.push(`🏋️ Tập: ${a.note.trim()}`)
+      } else if (a.t === 'meal' && a.items?.trim()) {
+        const kcal = num(a.kcal, 1, 5000)
+        const id = await db.meals.add({
+          date: okDate(a.date),
+          time: a.time && HM.test(a.time) ? a.time : new Date().toTimeString().slice(0, 5),
+          items: a.items.trim(),
+          photoBlob: opts.mealPhoto,
+          kcal,
+          kcalNote: kcal ? 'Bông ước lượng' : undefined,
+          createdAt: Date.now(),
+        })
+        undo.adds.push({ table: 'meals', id: id as number })
+        done.push(`🍽️ ${a.items.trim()}${kcal ? ` (~${kcal} kcal)` : ''}`)
       } else if (a.t === 'fact' && a.text?.trim()) {
         facts.push(a.text.trim())
       }
@@ -269,7 +291,7 @@ Chỉ trả về JSON: {"actions":[...],"reply":"1–2 câu Bông (xưng em, g�
       done.push(...fresh.map((f) => `🐰 Bông nhớ: ${f}`))
     }
   }
-  return { reply: j.reply?.trim() || `Em ghi lại hết rồi nha ${v.you} 🐰`, done, undo }
+  return { reply: j.reply?.trim() || `Em ghi lại hết rồi nha ${v.you} 🐰`, done, undo, seen: typeof j.seen === 'string' ? j.seen.slice(0, 300) : undefined }
 }
 
 /** Những gì hôm nay đã có, để Bông khỏi ghi trùng. */
@@ -277,19 +299,21 @@ async function alreadyLogged(today: string): Promise<string> {
   const log = await db.dayLogs.get(today)
   const tx = await db.transactions.where('date').equals(today).toArray()
   const tasks = await db.tasks.where('date').between(today, shiftKey(today, 7), true, true).toArray()
+  const meals = await db.meals.where('date').equals(today).toArray()
   const parts = [
     log?.sleepStart || log?.sleepEnd ? `ngủ ${log.sleepStart ?? '?'}→${log.sleepEnd ?? '?'}` : '',
     log?.mood ? `mood ${log.mood}` : '',
     log?.energy ? `năng lượng ${log.energy}` : '',
     log?.water ? `${log.water} ly nước` : '',
     tx.length ? `chi tiêu hôm nay: ${tx.map((t) => `${fmtMoney(t.amount)} ${t.note ?? t.category}`).join(', ')}` : '',
+    meals.length ? `bữa ăn hôm nay: ${meals.map((m) => `${m.time} ${m.items}`).join('; ')}` : '',
     tasks.length ? `việc sắp tới: ${tasks.slice(0, 15).map((t) => `${t.title} (${t.date})`).join(', ')}` : '',
   ].filter(Boolean)
   return parts.join('; ') || '(chưa có gì)'
 }
 
 /* ---------- 4. Bông tự đọc tin nhắn / ghi chú rồi tự ghi vào đúng mục ---------- */
-type AutoListener = (r: { done: string[]; undo: Undo; source: 'chat' | 'note' }) => void
+type AutoListener = (r: { done: string[]; undo: Undo; source: 'chat' | 'note' | 'photo' }) => void
 const autoSubs = new Set<AutoListener>()
 export function onAutoFiled(f: AutoListener) {
   autoSubs.add(f)
@@ -297,7 +321,8 @@ export function onAutoFiled(f: AutoListener) {
 }
 // chỉ khi chạy thử trên máy: cho phép giả lập thông báo
 if (import.meta.env.DEV) (window as unknown as { __autoFiled: AutoListener }).__autoFiled = (r) => autoSubs.forEach((f) => f(r))
-const NOTE_ALLOW: ActT[] = ['day', 'habit', 'workout', 'fact', 'person', 'media']
+const NOTE_ALLOW: ActT[] = ['day', 'habit', 'workout', 'fact', 'person', 'media', 'meal']
+const PHOTO_ALLOW: ActT[] = ['meal', 'habit', 'workout', 'fact', 'person', 'media', 'money', 'day']
 
 /** Chạy ngầm sau khi mình nhắn Bông hoặc quăng ghi chú: có thông tin gì ghi được thì Bông tự ghi, rồi báo nhỏ + cho hoàn tác. */
 export async function autoFile(text: string, source: 'chat' | 'note', prevBong?: string) {
@@ -326,4 +351,31 @@ export async function undoFile(u: Undo) {
     else await db.habitChecks.delete(h.key)
   }
   if (u.facts) await setSetting('aboutMe', u.facts)
+}
+
+/** Bông xem ảnh vừa lưu: hiểu ảnh + đọc chữ → nhớ thói quen, nơi đã tới, bữa ăn… Lưu luôn "Bông thấy gì" vào ảnh. */
+export async function scanPhoto(photoId: number) {
+  try {
+    if (!hasKeyNow() || inCooldown() || !navigator.onLine) return
+    const s = await loadSettings()
+    if (!s.aiShare.photos) return
+    const p = await db.photos.get(photoId)
+    if (!p) return
+    const img = await blobToInline(p.blob, 900)
+    const info = [
+      `Ảnh ngày ${p.date}`,
+      p.caption ? `chú thích: "${p.caption}"` : '',
+      p.tags?.length ? `tag: ${p.tags.join(', ')}` : '',
+      p.placeName ? `địa điểm: ${p.placeName}` : '',
+      p.lat != null ? `toạ độ ${p.lat.toFixed(4)}, ${p.lng!.toFixed(4)}` : '',
+    ]
+      .filter(Boolean)
+      .join('; ')
+    const r = await fileAnswers([{ q: '', a: info }], { source: 'photo', allow: PHOTO_ALLOW, images: [img], mealPhoto: p.thumbBlob })
+    if (r.seen) await db.photos.update(photoId, { aiNote: r.seen })
+    if (p.placeName) remember(`Check-in ở ${p.placeName} (${p.date})`)
+    if (r.done.length) autoSubs.forEach((f) => f({ done: r.done, undo: r.undo, source: 'photo' }))
+  } catch {
+    /* chạy ngầm, lỗi thì thôi */
+  }
 }

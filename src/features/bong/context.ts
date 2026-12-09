@@ -45,7 +45,7 @@ export function persona(s: Settings): string {
   return `Em là Bông, một cô thỏ nhỏ dễ thương sống trong app nhật ký "Daily Me", là bạn đồng hành thân thiết của ${v.you}.
 ${toneOf(v)}
 Giới hạn:
-- Không khuyên giảm cân, ăn kiêng, đếm calo; không nhận xét cân nặng hay ngoại hình.
+- Không khuyên giảm cân, ăn kiêng; không nhận xét cân nặng hay ngoại hình. Calo trong app chỉ là ước lượng tham khảo do người dùng muốn xem: được nhắc số khi được hỏi, nhưng không chê ăn nhiều, không bảo nhịn ăn; chỉ nhắc ăn đủ bữa, đúng giờ.
 - Không chẩn đoán bệnh, không kê thuốc. Nếu có dấu hiệu sức khoẻ đáng lo (đau kéo dài, mất ngủ nhiều tuần…), nhẹ nhàng khuyên đi khám.
 - Nếu ${v.p} nhắc tới chuyện muốn làm hại bản thân hoặc thấy không muốn sống nữa: thật dịu dàng, nói em lo cho ${v.p}, khuyên ${v.p} nói ngay với người thân hoặc bạn tin cậy, và gọi 115 nếu đang nguy hiểm. Đừng chuyển chủ đề.
 - Về tiền: chỉ góp ý chi tiêu hằng ngày, ngân sách, tiết kiệm. Không tư vấn đầu tư, chứng khoán, crypto.
@@ -184,8 +184,12 @@ export async function chatContext(s: Settings): Promise<string> {
 
   if (sh.photos) {
     const ph = await db.photos.where('date').between(from, today, true, true).toArray()
-    const caps = ph.filter((p) => p.caption || p.placeName).map((p) => `${p.date}: ${[p.caption, p.placeName].filter(Boolean).join(' @ ')}`)
-    if (caps.length) L.push(`\n## Chú thích ảnh gần đây\n${caps.slice(0, 15).join('\n')}`)
+    const caps = ph
+      .filter((p) => p.caption || p.placeName || p.aiNote)
+      .map((p) => `${p.date}: ${[p.caption, p.placeName ? `@ ${p.placeName}` : '', p.aiNote ? `(Bông thấy: ${p.aiNote})` : ''].filter(Boolean).join(' ')}`)
+    if (caps.length) L.push(`\n## Ảnh gần đây\n${caps.slice(-20).join('\n')}`)
+    const pins = (await db.places.toArray()).filter((p) => p.title).slice(-15)
+    if (pins.length) L.push(`Nơi đã ghim / check-in: ${pins.map((p) => `${p.title}${p.note ? ` – ${p.note.slice(0, 60)}` : ""} (${p.date})`).join(', ')}`)
   }
 
   if (s.aboutMe?.length) L.push(`\n## Bông biết về ${voiceOf(s).you}\n- ${s.aboutMe.slice(-40).join('\n- ')}`)
@@ -312,6 +316,12 @@ ${p.map((x) => `- ${x}`).join('\n')}`)
     if (tx.length) L.push(`Chi tiêu hôm nay: ${tx.map((t) => `${t.type === 'out' ? '-' : '+'}${fmtMoney(t.amount)} ${t.category}${t.note ? ` (${t.note})` : ''}`).join('; ')}`)
   }
   if (sh.health) {
+    const meals = (await db.meals.where('date').equals(today).toArray()).sort((a, b) => a.time.localeCompare(b.time))
+    L.push(
+      meals.length
+        ? `## Hôm nay đã ăn\n${meals.map((m) => `- ${m.time}: ${m.items}${m.kcal ? ` (~${m.kcal} kcal)` : ''}`).join('\n')}`
+        : 'Hôm nay chưa ghi bữa ăn nào.',
+    )
     const w = await db.workouts.where('date').equals(today).toArray()
     if (w.length) L.push(`Đã tập gym hôm nay${w[0].note ? `: ${w[0].note}` : ''}.`)
   }

@@ -16,7 +16,7 @@ const CURSOR = 'dm-sync-cursor'
 const SYNCED_USER = 'dm-sync-user'
 const SECRET_PUSHED = 'dm-secret-pushed'
 const BUCKET = 'photos'
-const BLOB_FIELDS: Record<string, string[]> = { photos: ['blob', 'thumbBlob'], media: ['coverBlob'], bodyEntries: ['photoBlob'] }
+const BLOB_FIELDS: Record<string, string[]> = { photos: ['blob', 'thumbBlob'], media: ['coverBlob'], bodyEntries: ['photoBlob'], meals: ['photoBlob'] }
 
 /* ---------------- Trạng thái (để hiện trong Cài đặt) ---------------- */
 export type SyncState = 'off' | 'signed-out' | 'idle' | 'syncing' | 'error' | 'need-choice'

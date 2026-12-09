@@ -6,12 +6,12 @@ import { sb } from '../../sync/supabase'
 const SHARE: { id: keyof AiShare; icon: string; label: string }[] = [
   { id: 'mood', icon: '🌈', label: 'Mood & điều vui' },
   { id: 'journal', icon: '📔', label: 'Nội dung nhật ký' },
-  { id: 'health', icon: '🩺', label: 'Ngủ, nước, bước chân, gym' },
+  { id: 'health', icon: '🩺', label: 'Ngủ, nước, bước chân, gym, ăn uống' },
   { id: 'tasks', icon: '✅', label: 'Việc, thói quen, mục tiêu' },
   { id: 'money', icon: '💰', label: 'Chi tiêu' },
   { id: 'study', icon: '📚', label: 'Lịch học' },
   { id: 'period', icon: '🌸', label: 'Kinh nguyệt' },
-  { id: 'photos', icon: '📸', label: 'Chú thích & địa điểm ảnh' },
+  { id: 'photos', icon: '📸', label: 'Ảnh (Bông xem ảnh, đọc chữ, chú thích & địa điểm)' },
 ]
 
 /** Phần Cài đặt: trạng thái Bông AI + chọn dữ liệu Bông được xem. */

@@ -53,6 +53,7 @@ export default function TodayPage({ settings }: { settings: Settings }) {
   const daysUsed = useLiveQuery(countDaysUsed, [])
   const stage = daysUsed === undefined ? null : stageOf(daysUsed)
   const bm = useBongMood()
+  const meals = useLiveQuery(async () => (await db.meals.where('date').equals(date).toArray()).sort((a, b) => a.time.localeCompare(b.time)), [date])
   const [sheet, setSheet] = useState<SheetId>(null)
   const v = voiceOf(settings)
   const aiReady = useHasKey()
@@ -235,6 +236,16 @@ export default function TodayPage({ settings }: { settings: Settings }) {
           </CheckBtn>
         </div>
         <WaterCups water={water} onSet={(n) => updateDay(date, { water: n })} />
+        <Link to="/an-uong" className="card bounce mt-2 flex items-center gap-3 px-4 py-3">
+          <span className="text-2xl">🍽️</span>
+          <span className="min-w-0 flex-1">
+            <span className="block font-extrabold">Hôm nay ăn gì</span>
+            <span className="block truncate text-[13px] text-ink-soft">
+              {meals?.length ? `${meals.map((m) => `${m.time} ${m.items}`).join(' · ')}` : 'Chưa ghi bữa nào, ghi giờ ăn + món (có ảnh càng tốt)'}
+            </span>
+          </span>
+          <span className="text-ink-soft">›</span>
+        </Link>
       </section>
 
       {/* Việc hôm nay */}

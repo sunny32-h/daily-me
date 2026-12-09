@@ -37,6 +37,7 @@ export function targets(date = todayKey()): Target[] {
     { id: 'memories', emoji: '🖼️', label: 'Ngắm lại kỷ niệm', to: '/ky-niem' },
     { id: 'goals', emoji: '🫙', label: 'Nhìn lại mục tiêu', to: '/muc-tieu' },
     { id: 'health', emoji: '🩺', label: 'Ghi sức khoẻ', to: '/suc-khoe' },
+    { id: 'meals', emoji: '🍽️', label: 'Ghi bữa ăn', to: '/an-uong' },
     { id: 'media', emoji: '📖', label: 'Đọc tiếp sách đang dở', to: '/sach-phim' },
   ]
 }

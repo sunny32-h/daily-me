@@ -26,6 +26,7 @@ import BadgeWatcher from './features/achievements/BadgeWatcher'
 const HealthPage = lazy(() => import('./features/health/HealthPage'))
 const StepsGuide = lazy(() => import('./features/health/StepsGuide'))
 const GymPage = lazy(() => import('./features/gym/GymPage'))
+const MealsPage = lazy(() => import('./features/meals/MealsPage'))
 const PeriodPage = lazy(() => import('./features/period/PeriodPage'))
 const BodyDiaryPage = lazy(() => import('./features/body/BodyDiaryPage'))
 const MoneyPage = lazy(() => import('./features/money/MoneyPage'))
@@ -97,6 +98,7 @@ export default function App() {
           <Route path="/tin-tuc" element={<NewsPage />} />
           <Route path="/goi-y" element={<PicksPage />} />
           <Route path="/bong-hoi" element={<AskPage />} />
+          <Route path="/an-uong" element={<MealsPage />} />
           <Route path="/tro-choi" element={<GamesPage />} />
           <Route path="/tro-choi/:id" element={<GamePage />} />
           <Route path="*" element={<Navigate to="/" replace />} />

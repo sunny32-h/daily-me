@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import { Sheet, toast } from '../../components/ui'
 import { MoodPicker } from '../today/CheckInSheets'
 import { db } from '../../db/db'
+import { loadSettings } from '../../db/settings'
+import { scanPhoto } from '../ask/ask'
 import { getPosition, makePhotoBlobs, useObjectUrl } from '../../lib/image'
 import { todayKey } from '../../lib/date'
 import { useVoice } from '../../lib/useVoice'
@@ -44,7 +46,7 @@ export default function AddPhotoSheet({ open, onClose }: { open: boolean; onClos
     try {
       const [blobs, pos] = await Promise.all([makePhotoBlobs(file), useLoc ? getPosition() : Promise.resolve(null)])
       if (useLoc && !pos) toast(`Em hông lấy được vị trí, lưu ảnh không kèm chỗ nha`)
-      await db.photos.add({
+      const id = await db.photos.add({
         date,
         ...blobs,
         caption: caption.trim() || undefined,
@@ -56,6 +58,13 @@ export default function AddPhotoSheet({ open, onClose }: { open: boolean; onClos
         createdAt: Date.now(),
       })
       toast(`Cất vào kỷ niệm rồi nè 📸✨`)
+      // Bông xem ảnh: nhớ thói quen, nơi đã tới, bữa ăn… (cần bật "Ảnh" trong Cài đặt → Bông AI được xem gì)
+      const st = await loadSettings()
+      if (st.aiShare.photos) void scanPhoto(id as number)
+      else if (!localStorage.getItem('dm-photo-scan-hint')) {
+        localStorage.setItem('dm-photo-scan-hint', '1')
+        setTimeout(() => toast('Muốn em xem ảnh để tự nhớ thì bật "Ảnh" trong Cài đặt → Bông AI nha 📸'), 2800)
+      }
       onClose()
     } catch {
       toast(`Em hông đọc được ảnh này, ${v.p} thử tấm khác nha 🥺`)

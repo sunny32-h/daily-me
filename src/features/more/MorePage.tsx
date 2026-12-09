@@ -16,6 +16,7 @@ const groups: { title: string; tiles: Tile[] }[] = [
     tiles: [
       { icon: '🩺', label: 'Sức khoẻ', to: '/suc-khoe' },
       { icon: '🏋️', label: 'Gym', to: '/gym' },
+      { icon: '🍽️', label: 'Ăn uống', to: '/an-uong' },
       { icon: '🌸', label: 'Kinh nguyệt', to: '/kinh-nguyet' },
       { icon: '👗', label: 'Body diary', to: '/body-diary' },
       { icon: '🛁', label: 'Self-care', to: '/self-care' },

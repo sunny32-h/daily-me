@@ -66,3 +66,12 @@ export function useObjectUrl(blob?: Blob | null): string | undefined {
   }, [blob])
   return url
 }
+
+/** Thu nhỏ ảnh rồi đổi sang base64 để gửi Bông AI xem (nhẹ, nhanh). */
+export async function blobToInline(blob: Blob, max = 900): Promise<{ mime: string; data: string }> {
+  const small = await resizeTo(await loadImage(blob), max, 0.8)
+  const buf = new Uint8Array(await small.arrayBuffer())
+  let bin = ''
+  for (let i = 0; i < buf.length; i += 0x8000) bin += String.fromCharCode(...buf.subarray(i, i + 0x8000))
+  return { mime: 'image/jpeg', data: btoa(bin) }
+}
