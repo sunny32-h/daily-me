@@ -44,10 +44,19 @@ export default function MapTab() {
   useEffect(() => {
     if (!el.current || map.current) return
     const m = L.map(el.current, { zoomControl: false, attributionControl: true }).setView([16.05, 106.5], 5)
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      maxZoom: 19,
-      attribution: '© OpenStreetMap',
+    // Bản đồ nền CARTO Voyager (dữ liệu OpenStreetMap). Máy chủ tile của OSM hay chặn app web nên chỉ dùng làm dự phòng.
+    const carto = L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
+      subdomains: 'abcd',
+      maxZoom: 20,
+      attribution: '© OpenStreetMap © CARTO',
     }).addTo(m)
+    let fails = 0
+    carto.on('tileerror', () => {
+      if (++fails !== 8) return
+      m.removeLayer(carto)
+      L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }).addTo(m)
+    })
+    carto.on('tileload', () => (fails = 0))
     L.control.zoom({ position: 'bottomright' }).addTo(m)
     layer.current = L.layerGroup().addTo(m)
     m.on('click', (e: L.LeafletMouseEvent) => {
