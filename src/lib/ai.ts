@@ -6,13 +6,13 @@
 import { cloudReady, sb } from '../sync/supabase'
 import { useSyncStatus } from '../sync/sync'
 
-/** Thứ tự model chị chọn: hết lượt / bị Google từ chối thì tự xuống model kế tiếp. */
+/** Thứ tự model chị chọn: 3.8 Flash cho nhanh; hết lượt / Google bận thì tự xuống model kế tiếp. */
 export const MODEL_CHAIN = [
-  'gemini-4-argon',
-  'gemini-4-neon',
-  'gemini-4-hydrogen',
   'gemini-3.8-flash',
   'gemini-flash-latest',
+  'gemini-4-hydrogen',
+  'gemini-4-neon',
+  'gemini-4-argon',
 ]
 const SKIP_STORE = 'dm-ai-skip2' // { "model" hoặc "model+search": thời điểm (ms) hết bỏ qua }
 
@@ -31,7 +31,7 @@ function usable(search?: boolean): string[] {
   const s = skips()
   const now = Date.now()
   const list = MODEL_CHAIN.filter((m) => !(s[skipKey(m, search)] > now) && !(s[m] > now && s[m] - now > 86_400_000))
-  return list.length ? list : MODEL_CHAIN.slice(-1)
+  return list.length ? list : MODEL_CHAIN.slice(0, 1)
 }
 const HOUR = 3_600_000
 
