@@ -44,19 +44,25 @@ export default function MapTab() {
   useEffect(() => {
     if (!el.current || map.current) return
     const m = L.map(el.current, { zoomControl: false, attributionControl: true }).setView([16.05, 106.5], 5)
-    // Bản đồ nền CARTO Voyager (dữ liệu OpenStreetMap). Máy chủ tile của OSM hay chặn app web nên chỉ dùng làm dự phòng.
-    const carto = L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
-      subdomains: 'abcd',
-      maxZoom: 20,
-      attribution: '© OpenStreetMap © CARTO',
-    }).addTo(m)
-    let fails = 0
-    carto.on('tileerror', () => {
-      if (++fails !== 8) return
-      m.removeLayer(carto)
-      L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }).addTo(m)
-    })
-    carto.on('tileload', () => (fails = 0))
+    // Bản đồ nền không cần khoá API. Nguồn nào tải lỗi liên tục thì tự chuyển sang nguồn kế tiếp.
+    // (Máy chủ chính của OpenStreetMap chặn app web, CARTO giờ đòi khoá → không dùng.)
+    const SOURCES: [string, L.TileLayerOptions][] = [
+      ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, attribution: '© Esri, OpenStreetMap' }],
+      ['https://{s}.tile.openstreetmap.fr/osmfr/{z}/{x}/{y}.png', { subdomains: 'abc', maxZoom: 19, attribution: '© OpenStreetMap France' }],
+      ['https://tile.openstreetmap.de/{z}/{x}/{y}.png', { maxZoom: 18, attribution: '© OpenStreetMap' }],
+    ]
+    const useSource = (i: number) => {
+      const [url, opt] = SOURCES[i]
+      const t = L.tileLayer(url, opt).addTo(m)
+      let fails = 0
+      t.on('tileload', () => (fails = 0))
+      t.on('tileerror', () => {
+        if (++fails !== 6 || i + 1 >= SOURCES.length) return
+        m.removeLayer(t)
+        useSource(i + 1)
+      })
+    }
+    useSource(0)
     L.control.zoom({ position: 'bottomright' }).addTo(m)
     layer.current = L.layerGroup().addTo(m)
     m.on('click', (e: L.LeafletMouseEvent) => {
