@@ -1,5 +1,5 @@
 /** Phòng "Học cùng Bông" (study with me): đếm ngược, nhạc không lời, tiến độ, Bông ngồi học cùng. */
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '../../db/db'
 import { fmtDuration, shiftKey, todayKey } from '../../lib/date'
@@ -7,10 +7,11 @@ import { SubPage } from '../../components/ui'
 import Bong from '../../components/Bong'
 import { music, useMusic, type StudyTrack } from '../../lib/music'
 import { leftOf, phaseTotal, timer, useTimer, type TimerState } from './studyTimer'
+import { POSE_LINES, studyArt, useStudyPose } from './studyPose'
 
 /* ---------- ảnh vẽ tay (nếu có) ---------- */
-const ART = import.meta.glob('../../assets/study/*.{png,jpg}', { eager: true, import: 'default' }) as Record<string, string>
-const art = (n: string) => ART[`../../assets/study/${n}.png`] ?? ART[`../../assets/study/${n}.jpg`]
+const ART = import.meta.glob('../../assets/study/*.jpg', { eager: true, import: 'default' }) as Record<string, string>
+const art = (n: string) => ART[`../../assets/study/${n}.jpg`]
 
 const STUDY_TRACKS: [StudyTrack, string, string][] = [
   ['lofi', '☕', 'Lofi'],
@@ -103,6 +104,8 @@ function Scene({ t, left, pct, party }: { t: TimerState; left: number; pct: numb
     return () => clearInterval(id)
   }, [])
   const lines = t.phase === 'break' ? LINES_BREAK : LINES_FOCUS
+  const todayMin = useLiveQuery(async () => (await db.studySessions.where('date').equals(todayKey()).toArray()).reduce((a, x) => a + x.minutes, 0), []) ?? 0
+  const pose = useStudyPose({ t, pct, todayMin, goal: Number(localStorage.getItem(GOAL_KEY)) || 120, party })
   const dark = !bg && night
   const say = party
     ? 'Xong hết các vòng rồi! Em tự hào về chị ghê 🎉'
@@ -112,7 +115,9 @@ function Scene({ t, left, pct, party }: { t: TimerState; left: number; pct: numb
         : t.subject
           ? `Hôm nay mình học ${t.subject} hả? Bấm bắt đầu nha 📚`
           : 'Chọn thời gian rồi bấm bắt đầu, em học cùng chị 📚'
-      : lines[line % lines.length]
+      : pose.event && POSE_LINES[pose.event]?.length
+        ? POSE_LINES[pose.event][line % POSE_LINES[pose.event].length]
+        : lines[line % lines.length]
 
   return (
     <section
@@ -145,7 +150,7 @@ function Scene({ t, left, pct, party }: { t: TimerState; left: number; pct: numb
       </div>
       {/* Bông */}
       <div className="absolute bottom-1 left-1 z-[1]">
-        <StudyBong t={t} party={party} />
+        <StudyBong t={t} party={party} pic={pose.pic} />
         {m.studyOn && t.running && (
           <span className="study-notes pointer-events-none absolute top-2 right-0 text-lg" aria-hidden>
             <i>♪</i>
@@ -190,30 +195,10 @@ function SceneDecor({ night, rain }: { night: boolean; rain: boolean }) {
   )
 }
 
-/** Bông ngồi học: có ảnh động thì chạy ảnh, chưa có thì dùng tư thế sẵn + nhún nhẹ. */
-function StudyBong({ t, party }: { t: TimerState; party: boolean }) {
-  const frames = useMemo(() => {
-    const w = [1, 2, 3, 4].map((i) => art(`write-${i}`)).filter(Boolean)
-    return { write: w, read: art('read'), sip: art('sip'), stretch: art('stretch'), nap: art('nap'), cheer: art('cheer'), wait: art('wait') }
-  }, [])
-  const [k, setK] = useState(0)
-  const animate = t.running && t.phase === 'focus' && frames.write.length > 1
-  useEffect(() => {
-    if (!animate) return
-    const id = setInterval(() => setK((x) => x + 1), 420)
-    return () => clearInterval(id)
-  }, [animate])
-
-  // vòng chuyển động: viết ~10s → lật sách 3s → viết ~10s → uống nước 2.5s
-  let src: string | undefined
-  if (party) src = frames.cheer
-  else if (t.phase === 'break') src = t.running ? frames.stretch : frames.wait
-  else if (!t.running) src = frames.wait ?? frames.write[0]
-  else if (frames.write.length) {
-    const c = k % 60
-    src = c >= 24 && c < 31 && frames.read ? frames.read : c >= 54 && frames.sip ? frames.sip : frames.write[k % frames.write.length]
-  }
-  if (src) return <img src={src} alt="Bông đang học" className="h-[148px] w-auto select-none drop-shadow-sm" draggable={false} />
+/** Bông ngồi học: có ảnh vẽ thì chạy ảnh, chưa có thì dùng tư thế sẵn + nhún nhẹ. */
+function StudyBong({ t, party, pic }: { t: TimerState; party: boolean; pic?: string }) {
+  const src = pic ? studyArt(pic) : undefined
+  if (src) return <img src={src} alt="Bông đang học" className="h-[132px] w-auto select-none drop-shadow-sm" draggable={false} />
   const pose = party ? 'happy-jump' : t.phase === 'break' ? 'drink-water' : 'study'
   return <Bong pose={pose} size={140} className={t.running ? (t.phase === 'focus' ? 'study-write' : 'bob') : ''} />
 }
