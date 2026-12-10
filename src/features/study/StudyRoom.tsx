@@ -103,6 +103,7 @@ function Scene({ t, left, pct, party }: { t: TimerState; left: number; pct: numb
     return () => clearInterval(id)
   }, [])
   const lines = t.phase === 'break' ? LINES_BREAK : LINES_FOCUS
+  const dark = !bg && night
   const say = party
     ? 'Xong hết các vòng rồi! Em tự hào về chị ghê 🎉'
     : !t.running
@@ -119,12 +120,13 @@ function Scene({ t, left, pct, party }: { t: TimerState; left: number; pct: numb
       style={bg ? { backgroundImage: `url(${bg})`, backgroundSize: 'cover', backgroundPosition: 'center' } : undefined}
     >
       {!bg && <SceneDecor night={night} rain={m.studyOn && m.studyTrack === 'rain'} />}
+      {bg && m.studyOn && m.studyTrack === 'rain' && <div className="study-rain pointer-events-none absolute top-[24%] left-[13%] h-[31%] w-[18%] opacity-70" aria-hidden />}
       {/* đồng hồ */}
       <div className="absolute inset-x-0 top-3 z-[2] flex flex-col items-center">
-        <span className={`rounded-full px-3 py-1 text-[12px] font-extrabold ${night || bg ? 'bg-black/30 text-white' : 'bg-white/70 text-ink'}`}>
+        <span className={`rounded-full px-3 py-1 text-[12px] font-extrabold ${dark ? 'bg-black/30 text-white' : 'bg-white/75 text-[#5b4a5e]'}`}>
           {t.phase === 'focus' ? `📚 Vòng ${Math.min(t.done + 1, t.rounds)}/${t.rounds}${t.subject ? ` · ${t.subject}` : ''}` : '☕ Giờ nghỉ'}
         </span>
-        <span className={`mt-1 text-[56px] leading-none font-extrabold tabular-nums drop-shadow ${night || bg ? 'text-white' : 'text-ink'}`}>
+        <span className={`mt-1 text-[56px] leading-none font-extrabold tabular-nums drop-shadow ${dark ? 'text-white' : 'text-[#5b4a5e]'}`}>
           {mm}:{ss}
         </span>
         <div className="mt-2 flex gap-1.5">
@@ -137,12 +139,12 @@ function Scene({ t, left, pct, party }: { t: TimerState; left: number; pct: numb
       </div>
       {/* lời Bông */}
       <div className="absolute right-3 bottom-[150px] left-[44%] z-[2]">
-        <p key={say} className="pop-in rounded-2xl rounded-bl-sm bg-white/95 px-3 py-2 text-[12.5px] leading-snug font-bold text-[#5b4a5e] shadow-sm">
+        <p key={say} className="pop-in rounded-2xl rounded-bl-sm border-2 border-[#f6b8cf] bg-white px-3 py-2 text-[12.5px] leading-snug font-bold text-[#5b4a5e] shadow-md">
           {say}
         </p>
       </div>
       {/* Bông */}
-      <div className="absolute bottom-3 left-2 z-[1]">
+      <div className="absolute bottom-1 left-1 z-[1]">
         <StudyBong t={t} party={party} />
         {m.studyOn && t.running && (
           <span className="study-notes pointer-events-none absolute top-2 right-0 text-lg" aria-hidden>
@@ -211,7 +213,7 @@ function StudyBong({ t, party }: { t: TimerState; party: boolean }) {
     const c = k % 60
     src = c >= 24 && c < 31 && frames.read ? frames.read : c >= 54 && frames.sip ? frames.sip : frames.write[k % frames.write.length]
   }
-  if (src) return <img src={src} alt="Bông đang học" className="h-[150px] w-auto select-none" draggable={false} />
+  if (src) return <img src={src} alt="Bông đang học" className="h-[148px] w-auto select-none drop-shadow-sm" draggable={false} />
   const pose = party ? 'happy-jump' : t.phase === 'break' ? 'drink-water' : 'study'
   return <Bong pose={pose} size={140} className={t.running ? (t.phase === 'focus' ? 'study-write' : 'bob') : ''} />
 }
