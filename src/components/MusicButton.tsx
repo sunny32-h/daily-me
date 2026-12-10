@@ -94,7 +94,7 @@ export function MusicSync() {
   const path = useLocation().pathname
   useEffect(() => initMusic(), [])
   useEffect(() => music.setHoliday(h?.id ?? null), [h])
-  useEffect(() => music.setScene(path.startsWith('/tro-choi/') ? 'game' : 'app'), [path])
+  useEffect(() => music.setScene(path.startsWith('/tro-choi/') ? 'game' : path.startsWith('/hoc-cung-bong') ? 'study' : 'app'), [path])
   const mood = useBongMood().mood
   useEffect(() => music.setMood(mood), [mood])
   return null

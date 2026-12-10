@@ -614,3 +614,23 @@ html.dark[data-bong-mood='gian'] {
 @media (prefers-reduced-motion: reduce) {
   .bong-idle, .bong-talk, .bong-hop, .say-caret, .typing-dots i { animation: none; }
 }
+
+/* ---------- Phòng học cùng Bông ---------- */
+.study-day { background: linear-gradient(180deg, #ffe9d6 0%, #ffd9e6 62%, #f6c7d8 100%); }
+.study-night { background: linear-gradient(180deg, #2c2a55 0%, #4a3f78 60%, #5d4a82 100%); }
+.study-window { background: linear-gradient(180deg, #bfe6ff, #e8f6ff); border: 6px solid #fff; box-shadow: 0 3px 0 rgba(0,0,0,.08); overflow: hidden; }
+.study-window.is-night { background: linear-gradient(180deg, #1d2148, #34306a); border-color: #e9e2ff; color: #fff6c9; }
+.study-rain { background-image: repeating-linear-gradient(105deg, transparent 0 9px, rgba(255,255,255,.55) 9px 10px, transparent 10px 22px); background-size: 40px 40px; animation: study-rain .6s linear infinite; }
+@keyframes study-rain { to { background-position: -12px 40px; } }
+.study-lamp.is-on { filter: drop-shadow(0 0 14px #ffe38a) drop-shadow(0 0 28px rgba(255,227,138,.6)); }
+.study-steam { opacity: 0; animation: study-steam 2.6s ease-in-out infinite; }
+@keyframes study-steam { 0% { opacity: 0; transform: translateY(6px) scaleX(.8); } 40% { opacity: .7; } 100% { opacity: 0; transform: translateY(-12px) scaleX(1.1); } }
+.study-notes i { position: absolute; font-style: normal; color: var(--pink); opacity: 0; animation: study-note 3.6s ease-in infinite; }
+.study-notes i:nth-child(2) { left: 14px; animation-delay: 1.2s; }
+.study-notes i:nth-child(3) { left: -8px; animation-delay: 2.4s; }
+@keyframes study-note { 0% { opacity: 0; transform: translate(0, 0) rotate(-8deg); } 20% { opacity: 1; } 100% { opacity: 0; transform: translate(18px, -60px) rotate(12deg); } }
+.study-write { animation: study-write 1.6s ease-in-out infinite; transform-origin: 50% 90%; }
+@keyframes study-write { 0%, 100% { transform: rotate(-2deg) translateY(0); } 25% { transform: rotate(1.5deg) translateY(-2px); } 50% { transform: rotate(-1deg) translateY(0); } 75% { transform: rotate(2deg) translateY(-1px); } }
+@media (prefers-reduced-motion: reduce) {
+  .study-rain, .study-steam, .study-notes i, .study-write { animation: none; }
+}

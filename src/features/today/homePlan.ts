@@ -28,7 +28,7 @@ export function targets(date = todayKey()): Target[] {
     { id: 'news', emoji: '📰', label: 'Đọc tin tức', to: '/tin-tuc' },
     { id: 'picks', emoji: '🍿', label: 'Xem phim / đọc sách', to: '/goi-y' },
     { id: 'journal', emoji: '📔', label: 'Viết nhật ký', to: `/nhat-ky/${date}` },
-    { id: 'study', emoji: '📚', label: 'Học bài (Pomodoro)', to: '/sap-xep?tab=hoc-tap' },
+    { id: 'study', emoji: '📚', label: 'Học cùng Bông', to: '/hoc-cung-bong' },
     { id: 'tasks', emoji: '✅', label: 'Làm việc trong danh sách', to: '/sap-xep?tab=viec' },
     { id: 'habits', emoji: '🌱', label: 'Giữ thói quen', to: '/sap-xep?tab=thoi-quen' },
     { id: 'money', emoji: '💰', label: 'Xem lại chi tiêu', to: '/tien' },

@@ -251,6 +251,10 @@ export interface StudySession {
   id?: number
   date: string
   minutes: number
+  /** học môn gì (tuỳ chọn) */
+  subject?: string
+  /** lúc xong phiên (ms) */
+  at?: number
 }
 
 export interface TextItem {

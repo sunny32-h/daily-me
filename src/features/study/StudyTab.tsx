@@ -6,14 +6,15 @@ import { shiftKey, todayKey } from '../../lib/date'
 import { Confirm, Empty, Segmented, Sheet, toast } from '../../components/ui'
 import TaskList from '../today/TaskList'
 import AddTaskSheet from '../tasks/AddTaskSheet'
-import Pomodoro, { load as loadPomodoro } from './Pomodoro'
+import Pomodoro from './Pomodoro'
+import { loadTimer } from './studyTimer'
 import { useVoice } from '../../lib/useVoice'
 import BongLive from '../bong/BongLive'
 
 type Sub = 'tkb' | 'deadline' | 'diem' | 'pomodoro'
 
 export default function StudyTab() {
-  const [sub, setSub] = useState<Sub>(() => (loadPomodoro().running ? 'pomodoro' : 'tkb'))
+  const [sub, setSub] = useState<Sub>(() => (loadTimer().running ? 'pomodoro' : 'tkb'))
   return (
     <div className="grid gap-4">
       <BongLive page="study" pose="study" size={64}>

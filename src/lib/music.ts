@@ -5,13 +5,15 @@
  */
 import { useSyncExternalStore } from 'react'
 
-export type TrackId = 'auto' | 'dream' | 'lofi' | 'garden' | 'noel' | 'game' | 'rain' | 'grumpy' | 'tense'
+export type TrackId = 'auto' | 'dream' | 'lofi' | 'garden' | 'noel' | 'game' | 'rain' | 'piano' | 'brown' | 'grumpy' | 'tense'
 export const TRACKS: { id: TrackId; name: string; emoji: string; desc: string }[] = [
   { id: 'auto', name: 'Tự chọn', emoji: '✨', desc: 'Bông chọn theo dịp lễ, theo tính khí của Bông; vào game thì nhạc vui' },
   { id: 'dream', name: 'Hộp nhạc mơ màng', emoji: '🎠', desc: 'Leng keng dịu dàng' },
   { id: 'lofi', name: 'Cà phê lofi', emoji: '☕', desc: 'Chill chill để học, làm việc' },
   { id: 'garden', name: 'Vườn sáng sớm', emoji: '🌼', desc: 'Tươi tắn, nhún nhảy' },
   { id: 'rain', name: 'Mưa đêm', emoji: '🌧️', desc: 'Tiếng mưa + piano nhẹ, dễ ngủ' },
+  { id: 'piano', name: 'Piano học bài', emoji: '🎹', desc: 'Piano chậm, không trống, không lời' },
+  { id: 'brown', name: 'Tiếng ồn nâu', emoji: '🤎', desc: 'Ù ù đều đều như quạt, che tiếng ồn để tập trung' },
   { id: 'noel', name: 'Giáng sinh', emoji: '🎄', desc: 'Leng keng chuông tuyết' },
   { id: 'game', name: 'Vui nhộn', emoji: '🎮', desc: 'Nhanh, rộn ràng' },
   { id: 'grumpy', name: 'Bông khó chịu', emoji: '😤', desc: 'Giọng thứ, nhấp nhổm bực bội' },
@@ -19,22 +21,27 @@ export const TRACKS: { id: TrackId; name: string; emoji: string; desc: string }[
 ]
 
 /* ---------- trạng thái (lưu trên máy) ---------- */
+export type StudyTrack = 'lofi' | 'rain' | 'piano' | 'dream' | 'brown'
 interface State {
   on: boolean
   track: TrackId
   vol: number // 0..1
+  /** bài riêng cho phòng học (không đổi theo tính khí Bông) */
+  studyTrack: StudyTrack
+  /** phòng học: có phát nhạc không (riêng với nhạc nền app) */
+  studyOn: boolean
 }
 const KEY = 'dm-music'
 function loadState(): State {
   try {
-    return { on: true, track: 'auto', vol: 0.45, ...JSON.parse(localStorage.getItem(KEY) ?? '{}') }
+    return { on: true, track: 'auto', vol: 0.45, studyTrack: 'lofi', studyOn: true, ...JSON.parse(localStorage.getItem(KEY) ?? '{}') }
   } catch {
-    return { on: true, track: 'auto', vol: 0.45 }
+    return { on: true, track: 'auto', vol: 0.45, studyTrack: 'lofi', studyOn: true }
   }
 }
 let state = loadState()
 /** bối cảnh hiện tại: trong game hay ngoài app; lễ hiện tại (để "Tự chọn") */
-let scene: 'app' | 'game' = 'app'
+let scene: 'app' | 'game' | 'study' = 'app'
 let holiday: string | null = null
 let mood: 'hien' | 'kho-chiu' | 'gian' = 'hien'
 const subs = new Set<() => void>()
@@ -54,6 +61,7 @@ export const useMusic = () =>
   )
 /** bài đang thực sự phát (đã quy đổi "Tự chọn") */
 export function resolvedTrack(): Exclude<TrackId, 'auto'> {
+  if (scene === 'study') return state.studyTrack
   // Bông khó chịu / giận thì nhạc đổi theo cảm xúc, kể cả khi đang chọn bài khác (trừ lúc chơi game)
   if (scene !== 'game' && mood === 'gian') return 'tense'
   if (scene !== 'game' && mood === 'kho-chiu') return 'grumpy'
@@ -326,6 +334,29 @@ const TRACK_DEFS: Record<Exclude<TrackId, 'auto'>, Track> = {
       for (let k = 0; k < 4; k++) if (chance(0.6)) note('box', walk(79), t + k * b + (chance(0.3) ? b * 0.5 : 0), b * 0.5, 0.6)
     },
   },
+  piano: {
+    bpm: 58,
+    bar(i, t, b) {
+      // piano chậm: nốt trầm + rải hợp âm thưa, thỉnh thoảng 1 câu giai điệu
+      const prog = [
+        [48, 55, 64, 67],
+        [45, 52, 60, 64],
+        [41, 48, 57, 60],
+        [43, 50, 59, 62],
+      ] // C Am F G (mở rộng)
+      const ch = prog[i % 4]
+      note('keys', ch[0], t, b * 3.5, 0.7)
+      ;[ch[1], ch[2], ch[3], ch[2]].forEach((m, k) => note('keys', m, t + b * (0.5 + k * 0.85), b * 2, 0.42))
+      if (i % 2 === 1) for (let k = 0; k < 3; k++) if (chance(0.6)) note('keys', walk(72), t + b * (0.25 + k * 1.2), b * 1.4, 0.48)
+    },
+  },
+  brown: {
+    bpm: 60,
+    bar(i, t, b) {
+      // nền ồn nâu (startBrown), thêm một hợp âm rất khẽ mỗi 4 ô nhịp cho đỡ khô
+      if (i % 4 === 0) [48, 55, 64].forEach((m) => note('pad', m, t, b * 8, 0.25))
+    },
+  },
   rain: {
     bpm: 60,
     bar(i, t, b) {
@@ -465,6 +496,21 @@ function startRain() {
   rainNode = s
 }
 
+function startBrown() {
+  if (!ctx || !bus) return
+  const s = ctx.createBufferSource()
+  s.buffer = noise(ctx)
+  s.loop = true
+  const lp = ctx.createBiquadFilter()
+  lp.type = 'lowpass'
+  lp.frequency.value = 320
+  const g = ctx.createGain()
+  g.gain.value = 0.5
+  s.connect(lp).connect(g).connect(bus)
+  s.start()
+  rainNode = s
+}
+
 function tick() {
   if (!ctx || !playing) return
   const tr = TRACK_DEFS[playing]
@@ -506,13 +552,14 @@ function startNow() {
   melodyPos = 4
   nextBar = ctx.currentTime + 0.15
   if (id === 'rain') startRain()
+  if (id === 'brown') startBrown()
   tick()
   timer = window.setInterval(tick, 120)
 }
 
 /** Gọi sau mỗi thay đổi: bật/tắt/đổi bài cho đúng trạng thái. */
 function sync() {
-  const want = state.on && !document.hidden && unlocked
+  const want = (scene === 'study' ? state.studyOn : state.on) && !document.hidden && unlocked
   if (!want) {
     if (playing) stopNow()
     return
@@ -555,14 +602,19 @@ export const music = {
     const m = masterOf()
     if (ctx && m) m.gain.setTargetAtTime(0.32 * vol, ctx.currentTime, 0.1)
   },
-  setScene(s: 'app' | 'game') {
+  setScene(s: 'app' | 'game' | 'study') {
     if (scene === s) return
     scene = s
     emit()
-    if (state.track === 'auto' && playing && playing !== resolvedTrack()) {
-      stopNow(0.6)
-      sync()
-    }
+    if (playing && playing !== resolvedTrack()) stopNow(0.6)
+    sync()
+  },
+  /** phòng học: chọn bài / bật tắt (gọi từ cú chạm) */
+  setStudy(p: { studyTrack?: StudyTrack; studyOn?: boolean }) {
+    unlocked = true
+    save(p)
+    if (playing && playing !== resolvedTrack()) stopNow(0.5)
+    sync()
   },
   setMood(m: 'hien' | 'kho-chiu' | 'gian') {
     if (mood === m) return
